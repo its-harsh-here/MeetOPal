@@ -1,4 +1,11 @@
-import { INITIAL, type Live, type LocalEvent, reduce, type ServerEvent } from "./live";
+import {
+  type ConnectionMessage,
+  INITIAL,
+  type Live,
+  type LocalEvent,
+  reduce,
+  type ServerEvent,
+} from "./live";
 
 const RESEND_AFTER = 10_000;
 const PONG_WITHIN = 5_000;
@@ -9,7 +16,7 @@ type Listener = () => void;
 
 /** Keeps one socket alive, sends what the person does, and retries what was not acknowledged. */
 export class LiveClient {
-  onConnectionMessage: (data: unknown) => void = () => {};
+  #readers = new Set<(message: ConnectionMessage) => boolean>();
   #state: Live = INITIAL;
   #listeners = new Set<Listener>();
   #socket: WebSocket | undefined;
@@ -31,6 +38,16 @@ export class LiveClient {
   };
 
   snapshot = () => this.#state;
+
+  /** The listener returns true if it is showing the message, which then never counts as unread. */
+  onConnectionMessage = (listener: (message: ConnectionMessage) => boolean) => {
+    this.#readers.add(listener);
+    return () => {
+      this.#readers.delete(listener);
+    };
+  };
+
+  viewed = (connectionId: string) => this.#apply({ type: "local.viewed", connectionId });
 
   /** Also the "use here" action after another tab took over. */
   connect = () => {
@@ -120,7 +137,8 @@ export class LiveClient {
       return;
     }
     if (event.type === "connection.message") {
-      this.onConnectionMessage(event.data);
+      const shown = [...this.#readers].map((listener) => listener(event.data)).some(Boolean);
+      if (!shown) this.#apply(event);
       return;
     }
     if (event.type === "queue.waiting" || event.type === "chat.matched") this.#leaving = undefined;

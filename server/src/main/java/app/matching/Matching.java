@@ -119,6 +119,10 @@ public class Matching implements Activity, InstanceLease.Listener {
                       where b.low_id = least(q.principal_id, :me)
                         and b.high_id = greatest(q.principal_id, :me))
                     and not exists (
+                      select 1 from connection c
+                      where c.low_id = least(q.principal_id, :me)
+                        and c.high_id = greatest(q.principal_id, :me))
+                    and not exists (
                       select 1 from chat c
                       where c.low_id = least(q.principal_id, :me)
                         and c.high_id = greatest(q.principal_id, :me)

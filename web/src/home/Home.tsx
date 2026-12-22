@@ -9,6 +9,7 @@ import { useLive } from "../state/LiveProvider";
 import { useSession } from "../state/session";
 import { Footer } from "../ui/Footer";
 import ui from "../ui/ui.module.css";
+import { Circle } from "./Circle";
 import styles from "./home.module.css";
 import { IdentityPicker } from "./IdentityPicker";
 import { Presence } from "./Presence";
@@ -104,6 +105,7 @@ export function Home() {
             )}
           </div>
         </div>
+        {status === "known" && <Circle />}
       </main>
       <Footer />
       {picking && <IdentityPicker onClose={() => setPicking(false)} />}

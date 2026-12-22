@@ -2,6 +2,9 @@ package app.safety;
 
 import app.chat.Chats;
 import app.chat.EndReason;
+import app.chat.Recents;
+import app.connections.Connections;
+import app.platform.ClientPush;
 import app.platform.Pair;
 import app.platform.RelationshipLock;
 import app.platform.Sql;
@@ -16,9 +19,22 @@ class Blocking {
   private final JdbcClient db;
   private final RelationshipLock lock;
   private final Chats chats;
+  private final Recents recents;
+  private final Connections connections;
+  private final ClientPush push;
   private final Clock clock;
 
-  Blocking(JdbcClient db, RelationshipLock lock, Chats chats, Clock clock) {
+  Blocking(
+      JdbcClient db,
+      RelationshipLock lock,
+      Chats chats,
+      Recents recents,
+      Connections connections,
+      ClientPush push,
+      Clock clock) {
+    this.recents = recents;
+    this.connections = connections;
+    this.push = push;
     this.db = db;
     this.lock = lock;
     this.chats = chats;
@@ -37,6 +53,8 @@ class Blocking {
     chats
         .activeBetween(me, other)
         .ifPresent(late -> chats.endWith(late, EndReason.BLOCKED, () -> {}));
+    push.send(me, "home.changed");
+    push.send(other, "home.changed");
   }
 
   private void separate(UUID me, UUID other) {
@@ -44,5 +62,7 @@ class Blocking {
     db.sql("insert into block values (?, ?, ?, ?) on conflict do nothing")
         .params(pair.low(), pair.high(), me, Sql.at(clock.instant()))
         .update();
+    recents.forget(pair);
+    connections.sever(pair);
   }
 }

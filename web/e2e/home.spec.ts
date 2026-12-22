@@ -31,7 +31,7 @@ test("an identity can be picked by keyboard and survives a reload", async ({ pag
   await expect(open).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await page.getByRole("radio", { name: "owl" }).focus();
+  await page.getByRole("radio", { name: "owl", exact: true }).focus();
   await page.keyboard.press("Space");
   const other = page.getByRole("group", { name: "Name" }).getByRole("radio").nth(3);
   await other.focus();

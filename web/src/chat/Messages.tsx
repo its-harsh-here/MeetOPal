@@ -9,10 +9,23 @@ const REASONS: Record<string, string> = {
   too_long: "Not sent. That’s longer than 1,000 characters.",
   empty: "Not sent. There was nothing to show.",
   chat_ended: "Not sent. The chat ended first.",
+  offline: "Not sent. You seem to be offline.",
+  suspended: "Not sent. You can’t write right now because of reports about this browser.",
 };
-const RETRYABLE = new Set(["slow_down"]);
+const RETRYABLE = new Set(["slow_down", "offline", "try_again", "internal"]);
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const today = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const earlier = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** Names the day only when it is not today. */
+export function timeOf(at: string) {
+  const time = new Date(at);
+  return (time.toDateString() === new Date().toDateString() ? today : earlier).format(time);
+}
 
 function Status({ line, last, onRetry }: { line: Line; last: boolean; onRetry: () => void }) {
   if (line.status === "failed") {
@@ -32,7 +45,7 @@ function Status({ line, last, onRetry }: { line: Line; last: boolean; onRetry: (
   return (
     <p className={styles.time}>
       {line.mine && "Sent "}
-      <time dateTime={line.at}>{clock.format(new Date(line.at))}</time>
+      <time dateTime={line.at}>{timeOf(line.at)}</time>
     </p>
   );
 }
@@ -40,9 +53,12 @@ function Status({ line, last, onRetry }: { line: Line; last: boolean; onRetry: (
 export function Messages({
   chat: { partner, lines, gap },
   onRetry,
+  empty,
 }: {
   chat: Pick<Chat, "partner" | "lines" | "gap">;
   onRetry: (id: string) => void;
+  /** Shown while there is nothing to read. */
+  empty: string;
 }) {
   const box = useRef<HTMLElement>(null);
   const [atEnd, setAtEnd] = useState(true);
@@ -80,7 +96,7 @@ export function Messages({
       {lines.length === 0 && !gap && (
         <div className={styles.opening}>
           <Creature kind={partner.avatar} cutout />
-          <p>Say hi to {partner.name}.</p>
+          <p>{empty}</p>
         </div>
       )}
       <ol>

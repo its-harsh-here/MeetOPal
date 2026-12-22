@@ -10,7 +10,7 @@ import styles from "./chat.module.css";
 import { Messages } from "./Messages";
 import { useVisibleHeight } from "./useVisibleHeight";
 
-function Flag() {
+export function Flag() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path
@@ -124,10 +124,14 @@ export function Conversation({ chat }: { chat: Chat }) {
       </header>
 
       <main className={styles.middle}>
-        <Messages chat={chat} onRetry={client.retry} />
+        <Messages chat={chat} onRetry={client.retry} empty={`Say hi to ${partner.name}.`} />
         {chat.ended ? (
           <After>
-            <p>Your chat has ended. Messages disappear when you leave this page.</p>
+            <p>
+              {chat.lines.length > 0
+                ? "Your chat has ended. Messages disappear when you leave this page, but you can ask to stay in touch from home."
+                : "Your chat has ended."}
+            </p>
             <div className={styles.choices}>
               <button type="button" className={ui.primary} onClick={client.join}>
                 Find someone new

@@ -7,6 +7,9 @@ import java.util.UUID;
  */
 record Target(Kind kind, UUID id) {
   enum Kind {
-    CHAT
+    CHAT,
+    RECENT,
+    REQUEST,
+    CONNECTION
   }
 }
