@@ -1,0 +1,123 @@
+.grove {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--forest);
+  color: var(--bone);
+}
+
+.grove :focus-visible {
+  outline-color: var(--bone);
+}
+
+.plants {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.plants svg {
+  position: absolute;
+  transform-origin: 50% 100%;
+}
+
+.back,
+.side {
+  --leaf: var(--forest-deep);
+  --vein: var(--forest);
+}
+
+.back {
+  right: -4%;
+  bottom: 2%;
+  height: 96%;
+}
+
+.side {
+  right: 27%;
+  bottom: -2%;
+  height: 74%;
+  transform: rotate(-17deg);
+}
+
+.frond {
+  --leaf: var(--forest-lift);
+  right: 13%;
+  bottom: -2%;
+  height: 76%;
+}
+
+.blades {
+  --leaf: var(--sage);
+  right: -3%;
+  bottom: -2%;
+  height: 58%;
+}
+
+.eyes {
+  right: 25.5%;
+  bottom: 62%;
+  width: clamp(76px, 9vw, 132px);
+  animation: blink 6.5s infinite;
+}
+
+.plants .eyes {
+  transform-origin: 50% 50%;
+}
+
+@keyframes blink {
+  0%,
+  46%,
+  49%,
+  52%,
+  55%,
+  100% {
+    transform: scaleY(1);
+  }
+  47.5%,
+  53.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+.edge {
+  position: relative;
+  margin-top: auto;
+}
+
+.torn {
+  display: block;
+  width: 100%;
+  height: clamp(22px, 4vw, 48px);
+  margin-bottom: -1px;
+}
+
+@media (max-width: 720px) {
+  .back {
+    right: -22%;
+    height: 66%;
+  }
+  .side {
+    right: 34%;
+    height: 44%;
+  }
+  .frond {
+    right: 18%;
+    height: 46%;
+  }
+  .blades {
+    right: -14%;
+    height: 36%;
+  }
+  .eyes {
+    right: 23%;
+    bottom: 25%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyes {
+    animation: none;
+  }
+}

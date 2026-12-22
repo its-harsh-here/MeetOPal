@@ -40,7 +40,7 @@ Depends on 0B.
 | 1.1 ✓ | Consistent errors, validation, security headers, origin and content-type checks, health on 8081 | Foreign or missing `Origin` refused; `no-store` on every `/api` route |
 | 1.2 ✓ | Principal table, relationship lock, instance lease, purge scheduler, log rules | Second instance stays not ready until the first stops; purge deletes only expired rows |
 | 1.3 ✓ | Start creates a session; returning restores it; identity can be changed | Idle and absolute expiry at one millisecond before, at, and after the limit; a changed name outside the list is refused; the landing page sets no cookie |
-| 1.4 | **Designed** landing page and identity picker, light and dark. At least three distinct compositions explored before choosing | Section 6 |
+| 1.4 ✓ | **Designed** landing page and identity picker, light and dark. At least three distinct compositions explored before choosing | Section 6 |
 | 1.5 | Staging proves the network path. *Needs owner-provided accounts, domain and spending approval. Can run any time before Phase 2 exit* | Page and `/api` share a hostname; a socket survives 10 quiet minutes; app unreachable except through the tunnel; restart time measured; unlogged table confirmed; backup window read |
 
 **Exit:** a visitor understands the app, picks an identity, returns tomorrow and is remembered.

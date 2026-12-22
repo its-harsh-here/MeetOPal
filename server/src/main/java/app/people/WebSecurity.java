@@ -40,7 +40,7 @@ class WebSecurity {
             requests
                 .requestMatchers(HttpMethod.POST, "/api/session")
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/presence")
+                .requestMatchers(HttpMethod.GET, "/api/presence", "/api/session")
                 .permitAll()
                 .requestMatchers("/actuator/**", "/error")
                 .permitAll()

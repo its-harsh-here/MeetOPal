@@ -1,0 +1,7 @@
+.paper * {
+  fill: var(--bone);
+  stroke: var(--bone);
+  stroke-width: 19;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
