@@ -136,4 +136,4 @@ Throwaway code, run on 2026-12-22 and not committed. These results validate choi
 | Does a connected-message body reach backups? | On live disk: yes. Base backup, archived WAL, restored cluster: no. A normal-table control row appeared in all of them |
 | Does an unlogged row survive a restart? | Clean restart: yes. Killed server: no |
 
-Not probed: anything on real Fly.io or Cloudflare infrastructure, ArchUnit and Testcontainers on Java 25 (settled in plan steps 0.4 and 0.5), mobile browsers, and the choice of fonts on real screens.
+Not probed: anything on real Fly.io or Cloudflare infrastructure, mobile browsers, and the choice of fonts on real screens.

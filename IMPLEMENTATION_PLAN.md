@@ -19,7 +19,9 @@ Status: **Review approved on 2026-12-22. Phase 0B in progress.** Progress is rec
 | 0.1 | Documents audited, stack and architecture proposed, risky assumptions probed | Done 2026-12-22 |
 | 0.2 | Owner approves O1–O9 or changes them; decisions recorded | Done 2026-12-22: all approved |
 
-### Phase 0B: Scaffolding (after approval)
+### Phase 0B: Scaffolding
+
+Done 2026-12-22. Both guards were shown to fail on a deliberate violation.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |

@@ -1,0 +1,14 @@
+target/
+node_modules/
+dist/
+test-results/
+playwright-report/
+.env
+.env.*
+.dev.vars
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+*.log
+*.aot

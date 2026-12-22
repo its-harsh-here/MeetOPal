@@ -1,0 +1,3 @@
+# Used only while recording the ahead-of-time cache in deploy/Dockerfile.
+spring:
+  flyway.enabled: false
