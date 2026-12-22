@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Starts the database, the server and the web app. Press Ctrl+C to stop all three.
+set -euo pipefail
+cd "$(dirname "$0")"
+docker compose up -d --wait db
+[ -d web/node_modules ] || npm --prefix web ci
+trap 'kill 0; docker compose stop db' EXIT
+(cd server && ./mvnw -q spring-boot:run) &
+npm --prefix web run dev &
+wait

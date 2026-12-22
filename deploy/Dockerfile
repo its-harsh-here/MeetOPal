@@ -1,0 +1,22 @@
+# Build from the repository root: docker build -f deploy/Dockerfile .
+FROM public.ecr.aws/docker/library/eclipse-temurin:25-jdk AS build
+WORKDIR /src
+COPY server/.mvn server/.mvn
+COPY server/mvnw server/pom.xml server/
+RUN cd server && ./mvnw -q -B -Dspotless.check.skip dependency:go-offline
+COPY contract contract
+COPY server/src server/src
+RUN cd server && ./mvnw -q -B -DskipTests -Dspotless.check.skip package \
+    && java -Djarmode=tools -jar target/app.jar extract --destination /out
+
+FROM public.ecr.aws/docker/library/eclipse-temurin:25-jre
+RUN useradd --system --no-create-home app
+WORKDIR /app
+COPY --from=build /out .
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC"
+# Training run for the ahead-of-time cache. It starts the application without a database.
+RUN SPRING_PROFILES_ACTIVE=train java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar app.jar \
+    && test -s app.aot
+USER app
+EXPOSE 8080 8081
+CMD ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]

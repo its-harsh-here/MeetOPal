@@ -1,0 +1,6 @@
+*
+!contract
+!server/.mvn
+!server/mvnw
+!server/pom.xml
+!server/src
