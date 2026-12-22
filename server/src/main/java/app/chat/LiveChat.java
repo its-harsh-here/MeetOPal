@@ -200,7 +200,8 @@ final class LiveChat {
   }
 
   /** The last lines of this conversation, for a report only. */
-  synchronized List<Line> evidence() {
+  synchronized List<Line> evidence(Instant now) {
+    if (forgettable(now)) return List.of();
     return buffer.stream().skip(Math.max(0, buffer.size() - Params.EVIDENCE_MAX)).toList();
   }
 

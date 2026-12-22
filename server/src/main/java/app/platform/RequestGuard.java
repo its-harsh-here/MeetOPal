@@ -38,7 +38,7 @@ class RequestGuard extends OncePerRequestFilter {
       return;
     }
     var origin = request.getHeader("Origin");
-    if (origin == null || !properties.allowedOrigins().contains(origin)) {
+    if (origin == null || !allowed(origin, request)) {
       ApiErrors.write(response, HttpStatus.FORBIDDEN, "bad_origin");
       return;
     }
@@ -57,6 +57,13 @@ class RequestGuard extends OncePerRequestFilter {
       }
     }
     chain.doFilter(request, response);
+  }
+
+  private boolean allowed(String origin, HttpServletRequest request) {
+    var host = request.getServerName();
+    return properties.isOpsHost(host)
+        ? origin.equals("https://" + host)
+        : properties.allowedOrigins().contains(origin);
   }
 
   private static boolean isJson(String contentType) {

@@ -313,8 +313,9 @@ connection_request(id uuid pk, low_id, high_id, sender_id, encounter_id, snapsho
                    declined_at, expires_at, unique (sender_id, encounter_id))
 connection(id uuid pk, low_id, high_id, snapshots, created_at, unique (low_id, high_id))
 block(low_id, high_id, blocker_id, created_at, pk (low_id, high_id, blocker_id))
-report(id uuid pk, idempotency_key unique, reporter_id, reported_id, category, note,
-       snapshots, state, created_at, expires_at)          -- no foreign key to principal
+report(id uuid pk, reporter_id, request_id, reported_id, source, category, note,
+       names, has_text, state, created_at, expires_at,   -- no foreign key to principal
+       unique (reporter_id, request_id))
 report_evidence(report_id, ordinal, from_reported bool, body, sent_at, expires_at)
 report_audit(id, report_id, moderator, action, at, expires_at)
 
@@ -375,8 +376,8 @@ JSON only. Every response under `/api` carries `Cache-Control: no-store`. Errors
 | `POST /api/requests/{id}/accept`, `/decline` | Respond | 409 `not_available`, `connection_limit` |
 | `GET /api/connections`, `DELETE /api/connections/{id}` | List; remove | |
 | `GET`, `POST /api/connections/{id}/messages` | Read; send | 404, 413, 429 |
-| `POST /api/blocks` | Block by chat, recent, request or connection | |
-| `POST /api/reports` | Report, optionally with block | 429 |
+| `POST /api/blocks` | Block by chat, recent, request or connection | 404 |
+| `POST /api/reports` | Report, optionally with block | 404; 429 `report_limit`, in which case the block still happens |
 | `/ops/api/reports...` | Moderator page; ops hostname only | 403 |
 | `GET /ws` | WebSocket upgrade | 401, 403 |
 
@@ -424,7 +425,7 @@ Envelope: `{"type": "...", "data": {...}}`. Unknown types are ignored by the pag
 
 **Liveness.** The server sends protocol pings, which browsers answer even in throttled background tabs. JavaScript cannot see those, so the page detects a dead link through missing acknowledgments and an application `ping` when it becomes visible or the network returns.
 
-**Presence.** The count is the number of principals with a live socket, so extra tabs count once and people only reading the landing page are not counted. It is shown at `presence.min_shown` or above, and hidden for two minutes after a restart. It is labelled "chatting now".
+**Presence.** The count is the number of principals with a live socket, so extra tabs count once and people only reading the landing page are not counted. It is shown at `presence.min_shown` or above, and hidden for two minutes after a restart. It reads "12 people are here now".
 
 ## 12. Limits, failures and scale
 

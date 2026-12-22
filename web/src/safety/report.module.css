@@ -1,0 +1,48 @@
+.reasons {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reasons legend,
+.note {
+  display: block;
+  padding: 0;
+  font-weight: 700;
+}
+
+.reasons label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.reasons input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.note {
+  margin: 0.75rem 0 0.35rem;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 2.5px solid var(--edge);
+  border-radius: 16px 13px 17px 14px;
+  background: transparent;
+  resize: vertical;
+}
+
+.sharing {
+  margin-top: 0.85rem;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+}
