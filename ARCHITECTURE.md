@@ -462,7 +462,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 | Signal | Step |
 | --- | --- |
 | Uptime matters more than about $9 a month | Add a warm standby machine. The lease already supports it |
-| Over 1,500 sockets, or memory over 70% | Move to 2 GB. Probed: 460 MB at 1,000 sockets |
+| Over 1,500 sockets, or memory over 70% | Move to 2 GB. Measured: 508 MB with 1,000 sockets and 100 busy chats |
 | CPU burst balance falls during normal use | Move to a dedicated CPU |
 | Relationship operations over 200/s or lock wait p95 over 50 ms | Replace the global lock with row locks. Probed ceiling was about 1,100/s |
 | One machine is not enough | Several active instances. The database already owns the queue. Then add message routing between instances, and move rate limits and chat text to shared memory. This is a real project, not a setting |

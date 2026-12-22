@@ -1,0 +1,15 @@
+# cloudflared: the only way in. Needs the secret TUNNEL_TOKEN.
+primary_region = "sin" # Same region as the application.
+
+[build]
+  image = "cloudflare/cloudflared:2026.12.2" # Check for the current version before deploying.
+
+[processes]
+  tunnel = "tunnel --no-autoupdate run"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+[[restart]]
+  policy = "always"

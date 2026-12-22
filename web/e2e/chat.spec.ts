@@ -132,3 +132,26 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(lines(b).last(), "the panel does not cover the last line").toBeInViewport();
   });
 }
+
+test("the browser keeps only the session and the colour choice", async ({ meet }) => {
+  const [a, b] = await meet();
+  const violations: string[] = [];
+  a.page.on("console", (message) => {
+    if (message.type() === "error") violations.push(message.text());
+  });
+  await say(a, "MARKER-4711");
+  await expect(lines(b)).toHaveCount(1);
+  await a.page.getByRole("button", { name: "End chat" }).click();
+  await a.page.getByRole("button", { name: "Go home" }).click();
+  await a.page.getByRole("button", { name: "Use dark colours" }).click();
+  const kept = await a.page.evaluate(async () => ({
+    local: { ...localStorage },
+    session: { ...sessionStorage },
+    databases: (await indexedDB.databases()).length,
+    caches: (await caches.keys()).length,
+  }));
+  expect(kept).toEqual({ local: { theme: "dark" }, session: {}, databases: 0, caches: 0 });
+  const cookies = await a.context.cookies();
+  expect(cookies.map((c) => [c.name, c.httpOnly, c.sameSite])).toEqual([["sid", true, "Lax"]]);
+  expect(violations, "nothing was refused by the content policy").toEqual([]);
+});

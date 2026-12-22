@@ -67,3 +67,7 @@ jobs:
             java -XX:AOTCache=app.aot -XX:AOTMode=on -jar app.jar
           for i in $(seq 40); do curl -sf localhost:8081/actuator/health/readiness && exit 0; sleep 1; done
           docker logs app; exit 1
+      - name: Rehearse a point-in-time restore with this image
+        run: |
+          docker rm -f app db
+          timeout 180 deploy/drill/restore.sh chat-app

@@ -1,0 +1,43 @@
+# The application. It has no [[services]] on purpose: without them Fly gives it no public address,
+# and only the tunnel on the same private network can reach it.
+# The app name is given on the command line (fly deploy -a NAME), because the product name may change.
+
+primary_region = "sin" # Confirm against the audience's location before the first deployment.
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[deploy]
+  # With one machine, "rolling" stops the old version before starting the new one.
+  strategy = "rolling"
+  release_command = "java -Dspring.context.exit=onRefresh -jar app.jar"
+
+[deploy.release_command_vm]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+[processes]
+  # Serving never migrates. It refuses to become ready if the release command has not run.
+  app = "java -XX:AOTCache=app.aot -Dspring.flyway.enabled=false -jar app.jar"
+
+[env]
+  TRUST_EDGE_HEADERS = "true"
+  LOGGING_STRUCTURED_FORMAT_CONSOLE = "ecs"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+[[restart]]
+  policy = "always"
+
+[metrics]
+  port = 8081
+  path = "/actuator/prometheus"
+
+[checks.ready]
+  type = "http"
+  port = 8081
+  path = "/actuator/health/readiness"
+  interval = "15s"
+  timeout = "5s"
+  grace_period = "90s"

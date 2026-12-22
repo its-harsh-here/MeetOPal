@@ -28,6 +28,16 @@ export function Waiting() {
     navigate("/");
   };
 
+  if (live.problem === "suspended") {
+    return (
+      <Scene title="You can’t chat right now." quiet>
+        <p>Several people reported this browser, so chatting is paused. Try again tomorrow.</p>
+        <button type="button" className={ui.plain} onClick={home}>
+          Go home
+        </button>
+      </Scene>
+    );
+  }
   if (live.problem) {
     return (
       <Scene title="That didn’t work." quiet>
