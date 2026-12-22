@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rehearses a restore on this machine: real application, real point-in-time recovery, synthetic data.
 # Usage: deploy/drill/restore.sh IMAGE   (an application image built from deploy/Dockerfile)
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "the drill failed at line $LINENO: $BASH_COMMAND"' ERR
 image=$1
 pg=public.ecr.aws/docker/library/postgres:18-alpine
 origin=https://example.test
@@ -16,7 +17,7 @@ trap clean EXIT
 clean
 work=$(mktemp -d)
 docker network create drill >/dev/null
-sql() { docker exec -u postgres "$1" psql -U app -Atc "$2"; }
+sql() { docker exec -u postgres "$1" psql -U app -qAtc "$2"; }
 start_app() {
   docker rm -f drill-app >/dev/null 2>&1 || true
   docker run -d --name drill-app --network drill -p 127.0.0.1:18080:8080 -p 127.0.0.1:18081:8081 \
@@ -45,7 +46,7 @@ for person in ann bob; do
 done
 connection=$(sql drill-old "
   with p as (select min(id::text)::uuid low, max(id::text)::uuid high from principal)
-  insert into connection select gen_random_uuid(), low, high, 'Amber Bat','bat','Amber Bat','bat', now() from p returning id" | head -1)
+  insert into connection select gen_random_uuid(), low, high, 'Amber Bat','bat','Amber Bat','bat', now() from p returning id")
 api ann POST "/api/connections/$connection/messages" \
   '{"clientMessageId":"00000000-0000-4000-8000-000000000001","text":"MARKER-MESSAGE"}' >/dev/null
 api ann POST /api/reports "{\"requestId\":\"00000000-0000-4000-8000-000000000002\",\"target\":{\"kind\":\"CONNECTION\",\"id\":\"$connection\"},\"category\":\"SPAM\",\"note\":\"\",\"block\":false}"
