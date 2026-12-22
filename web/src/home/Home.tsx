@@ -5,6 +5,7 @@ import { Grove, PaperEdge } from "../art/Grove";
 import { PRODUCT_NAME } from "../product";
 import { explain } from "../state/api";
 import { randomIdentity } from "../state/identity";
+import { useLive } from "../state/LiveProvider";
 import { useSession } from "../state/session";
 import { Footer } from "../ui/Footer";
 import ui from "../ui/ui.module.css";
@@ -13,6 +14,8 @@ import { IdentityPicker } from "./IdentityPicker";
 
 export function Home() {
   const { status, identity, choose, start, retry } = useSession();
+  const [live] = useLive();
+  const chatting = live.chat && !live.chat.ended;
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -59,7 +62,7 @@ export function Home() {
               onClick={begin}
               disabled={busy || status === "loading"}
             >
-              Start chatting
+              {chatting ? "Back to your chat" : "Start chatting"}
             </button>
             <p className={styles.terms}>
               For people 18 or over. By starting, you agree to the <Link to="/rules">rules</Link>.

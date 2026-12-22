@@ -51,9 +51,9 @@ Depends on Phase 1.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
-| 2.1 | Two visitors who press Start are paired; one alone sees waiting, then "no one right now" | S1; concurrent join, leave and end stress; no self, blocked or double pairing |
-| 2.2 | They exchange messages; sent and failed states are clear; Skip and End work | S2; ordering; duplicate suppression; limits; script and bidirectional text shown harmlessly; no message text in any table |
-| 2.3 | Refresh, lost network, second tab and server restart all behave as documented | Grace boundary on a test clock; replay; gap notice; tabs do not fight; restart with two live contexts |
+| 2.1 ✓ | Two visitors who press Start are paired; one alone sees waiting, then "no one right now" | S1; concurrent join, leave and end stress; no self, blocked or double pairing |
+| 2.2 ✓ | They exchange messages; sent and failed states are clear; Skip and End work | S2; ordering; duplicate suppression; limits; script and bidirectional text shown harmlessly; no message text in any table |
+| 2.3 ✓ | Refresh, lost network, second tab and server restart all behave as documented | Grace boundary on a test clock; replay; gap notice; tabs do not fight; restart with two live contexts |
 | 2.4 | Block from chat ends it and prevents rematching | S3 for matching; block persists over restart |
 | 2.5 | Report from chat, with evidence, plus the moderator page, audit and suspension | S6; idempotent retry; expired evidence unreadable; ops route refused on the public hostname and without a valid token |
 | 2.6 | Online count, hidden when low. Independent | Two tabs count once; hidden below the minimum and after restart |

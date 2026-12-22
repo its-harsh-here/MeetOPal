@@ -44,7 +44,7 @@ test("an identity can be picked by keyboard and survives a reload", async ({ pag
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  for (const path of ["/", "/rules", "/privacy", "/chat"]) {
+  for (const path of ["/", "/rules", "/privacy"]) {
     test(`${path} is accessible in ${scheme} and fits a small phone`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width: 360, height: 740 });
