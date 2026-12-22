@@ -41,9 +41,11 @@ export type Live = {
   problem?: string | undefined;
   /** Rises whenever the lists on the home page may have changed. */
   homeVersion: number;
+  /** Connections that wrote while this tab was looking at something else. */
+  unread: string[];
 };
 
-export const INITIAL: Live = { link: "off", activity: "idle", homeVersion: 0 };
+export const INITIAL: Live = { link: "off", activity: "idle", homeVersion: 0, unread: [] };
 
 type Matched = { chatId: string; epoch: string; partner: Identity };
 
@@ -79,14 +81,24 @@ export type ServerEvent =
   | { type: "chat.ended"; data: { chatId: string; reportUntil: string } }
   | { type: "home.changed"; data: object }
   | { type: "error"; data: { code: string } }
-  | { type: "server.draining" | "pong" | "connection.message"; data: object };
+  | { type: "connection.message"; data: ConnectionMessage }
+  | { type: "server.draining" | "pong"; data: object };
+
+export type ConnectionMessage = {
+  connectionId: string;
+  messageId: string;
+  text: string;
+  at: string;
+  expiresAt: string;
+};
 
 export type LocalEvent =
   | { type: "local.link"; link: Live["link"] }
   | { type: "local.joining" }
   | { type: "local.idle" }
   | { type: "local.say"; id: string; text: string }
-  | { type: "local.retry"; id: string };
+  | { type: "local.retry"; id: string }
+  | { type: "local.viewed"; connectionId: string };
 
 const ERA = 1_000_000;
 
@@ -159,6 +171,14 @@ export function reduce(state: Live, event: ServerEvent | LocalEvent): Live {
       return { ...state, activity: "chat", problem: undefined, chat: opened(event.data) };
     case "home.changed":
       return { ...state, homeVersion: state.homeVersion + 1 };
+    case "connection.message": {
+      const { connectionId } = event.data;
+      const unread = [...state.unread.filter((id) => id !== connectionId), connectionId];
+      return { ...state, unread, homeVersion: state.homeVersion + 1 };
+    }
+    case "local.viewed":
+      if (!state.unread.includes(event.connectionId)) return state;
+      return { ...state, unread: state.unread.filter((id) => id !== event.connectionId) };
     case "error":
       return { ...state, problem: event.data.code };
     case "local.say":

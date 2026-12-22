@@ -4,7 +4,7 @@ import { Dialog } from "../ui/Dialog";
 import ui from "../ui/ui.module.css";
 import styles from "./report.module.css";
 
-export type Target = { kind: "CHAT"; id: string };
+export type Target = { kind: "CHAT" | "RECENT" | "REQUEST" | "CONNECTION"; id: string };
 
 const CATEGORIES = {
   HARASSMENT: "Harassment, threats or hate",
@@ -128,7 +128,7 @@ export function ReportDialog({
         />
         <p className={styles.sharing}>
           {hasText
-            ? "Reporting sends the last 20 messages between you to our moderators."
+            ? "Reporting sends the last messages between you, 20 at most, to our moderators."
             : "The messages are no longer available, so only what you write here is sent."}{" "}
           {name} isn’t told who reported them. Blocking can’t be undone.
         </p>

@@ -47,4 +47,5 @@ export async function say(person: Person, text: string) {
   await person.page.keyboard.press("Enter");
 }
 
-export const lines = (person: Person) => person.page.getByRole("listitem");
+export const lines = (person: Person) =>
+  person.page.getByRole("region", { name: /^Messages with/ }).getByRole("listitem");

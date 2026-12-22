@@ -65,6 +65,16 @@ test("when a chat ends, unsent messages say so and nothing more can be written",
   expect(live.chat?.lines[0]).toMatchObject({ status: "failed", reason: "chat_ended" });
 });
 
+test("a message from a connection counts as unread until it is viewed", () => {
+  const arrived = {
+    type: "connection.message",
+    data: { connectionId: "k", messageId: "m", text: "hi", at: "", expiresAt: "" },
+  } as const;
+  const live = run(arrived, arrived);
+  expect(live.unread).toEqual(["k"]);
+  expect(reduce(live, { type: "local.viewed", connectionId: "k" }).unread).toEqual([]);
+});
+
 test("the greeting overrides what this tab believed", () => {
   const chatting = run(matched());
   const gone = reduce(chatting, { type: "session.ready", data: { state: "idle" } });

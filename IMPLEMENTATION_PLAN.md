@@ -66,9 +66,9 @@ Depends on Phase 2.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
-| 3.1 | Up to five recents with the identity from that chat; block and report from the list | S4; repeat partner moves to top; expiry; silent chats not listed |
-| 3.2 | Send, accept, decline; crossed requests connect | Every state transition; no second request after expiry and purge; S3 for acceptance; sender cannot detect a decline; limits |
-| 3.3 | Connected people exchange messages that expire; remove, block and report work | S5; access refused after removal or block; per-message expiry; evidence limited to unexpired rows |
+| 3.1 ✓ | Up to five recents with the identity from that chat; block and report from the list | S4; repeat partner moves to top; expiry; silent chats not listed |
+| 3.2 ✓ | Send, accept, decline; crossed requests connect | Every state transition; no second request after expiry and purge; S3 for acceptance; sender cannot detect a decline; limits |
+| 3.3 ✓ | Connected people exchange messages that expire; remove, block and report work | S5; access refused after removal or block; per-message expiry; evidence limited to unexpired rows |
 
 **Exit:** the whole journey in `MVP.md` section 3 works in two browsers.
 

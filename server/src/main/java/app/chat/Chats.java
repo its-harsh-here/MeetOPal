@@ -41,13 +41,21 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
   private final String epoch = UUID.randomUUID().toString().substring(0, 8);
   private final JdbcClient db;
   private final RelationshipLock lock;
+  private final Recents recents;
   private final ClientPush push;
   private final Clock clock;
   private final MeterRegistry metrics;
 
-  Chats(JdbcClient db, RelationshipLock lock, ClientPush push, Clock clock, MeterRegistry metrics) {
+  Chats(
+      JdbcClient db,
+      RelationshipLock lock,
+      Recents recents,
+      ClientPush push,
+      Clock clock,
+      MeterRegistry metrics) {
     this.db = db;
     this.lock = lock;
+    this.recents = recents;
     this.push = push;
     this.clock = clock;
     this.metrics = metrics;
@@ -132,7 +140,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
       ended =
           lock.locked(() -> {
             alsoInsideLock.run();
-            markEnded(chatId, reason);
+            markEnded(chatId, reason, chat != null && chat.hasWords());
             return true;
           });
     } catch (DataAccessException e) {
@@ -144,12 +152,20 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
     }
   }
 
-  private void markEnded(UUID chatId, EndReason reason) {
-    int rows =
-        db.sql("update chat set ended_at = ?, end_reason = ? where id = ? and ended_at is null")
-            .params(Sql.at(clock.instant()), reason.name(), chatId)
-            .update();
-    if (rows == 0) return;
+  private void markEnded(UUID chatId, EndReason reason, boolean wordsInMemory) {
+    var now = clock.instant();
+    // The saved flag covers words said before a restart; memory covers one said just now.
+    var spoke =
+        db.sql(
+                """
+                update chat set ended_at = ?, end_reason = ?
+                where id = ? and ended_at is null returning spoke
+                """)
+            .params(Sql.at(now), reason.name(), chatId)
+            .query(Boolean.class)
+            .optional();
+    if (spoke.isEmpty()) return;
+    if (spoke.get() || wordsInMemory) recents.remember(chatId, now);
     db.sql("update chat_member set active = false where chat_id = ?").param(chatId).update();
     metrics.counter("chats.ended", "reason", reason.name()).increment();
   }

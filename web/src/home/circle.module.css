@@ -1,0 +1,91 @@
+.circle {
+  display: grid;
+  gap: 2.25rem;
+  padding: 1rem clamp(1.25rem, 5vw, 4.5rem) 2.5rem;
+}
+
+.circle > p:empty {
+  display: none;
+}
+
+.circle section {
+  max-width: 50rem;
+}
+
+.circle h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.6rem;
+}
+
+.circle ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hint {
+  color: var(--text-soft);
+}
+
+.row {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.7rem 0;
+}
+
+.row + .row {
+  border-top: 2px dashed var(--shade);
+}
+
+.face {
+  flex: none;
+  width: 60px;
+}
+
+.who {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.who h3 {
+  font-size: 1.2rem;
+}
+
+.who p {
+  color: var(--text-soft);
+  font-size: 0.95rem;
+}
+
+.actions {
+  display: flex;
+  margin-left: auto;
+  flex: none;
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.flag {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-soft);
+}
+
+.open {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.state {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+/* Longer actions move below the name only when they do not fit beside it. */
+@media (max-width: 560px) {
+  .row {
+    flex-wrap: wrap;
+  }
+}

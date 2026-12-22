@@ -3,80 +3,25 @@ package app;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.chat.Chats;
 import app.chat.EndReason;
-import app.matching.Matching;
 import app.people.People;
 import app.platform.Pair;
 import app.platform.Params;
-import app.platform.Purge;
-import app.platform.RateLimiter;
 import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.IntStream;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
-@DatabaseTest
-class ChatTest {
-  private static final Duration MS = Duration.ofMillis(1);
-  @LocalServerPort int port;
-  @Autowired JdbcClient db;
-  @Autowired TestClock clock;
-  @Autowired RateLimiter limits;
-  @Autowired Matching matching;
-  @Autowired Chats chats;
+class ChatTest extends Scenario {
   @Autowired People people;
-  @Autowired Purge purge;
-  private final List<Stranger> strangers = new ArrayList<>();
-  private Stranger a;
-  private Stranger b;
-  private Stranger c;
-
-  @BeforeEach
-  void threeStrangersArrive() throws Exception {
-    limits.clear();
-    db.sql("delete from chat").update();
-    db.sql("delete from principal").update();
-    chats.leaseAcquired();
-    a = arrive("Cosmic Frog", "frog");
-    b = arrive("Zebra Fox", "fox");
-    c = arrive("Sleepy Owl", "owl");
-  }
-
-  @AfterEach
-  void everyoneLeaves() {
-    strangers.forEach(Stranger::close);
-  }
-
-  private Stranger arrive(String name, String avatar) throws Exception {
-    var stranger = new Stranger(port, name, avatar);
-    strangers.add(stranger);
-    assertThat(stranger.connect().path("state").asString()).isEqualTo("idle");
-    return stranger;
-  }
-
-  private String match(Stranger x, Stranger y) throws Exception {
-    x.tab.send("queue.join", "{}");
-    x.tab.await("queue.waiting");
-    y.tab.send("queue.join", "{}");
-    var chat = x.tab.await("chat.matched").path("chatId").asString();
-    assertThat(y.tab.await("chat.matched").path("chatId").asString()).isEqualTo(chat);
-    return chat;
-  }
 
   // Matching
 
@@ -536,11 +481,6 @@ class ChatTest {
     }
   }
 
-  private UUID idOf(Stranger stranger) throws Exception {
-    var name = stranger.get("/api/session").path("identity").path("name").asString();
-    return db.sql("select id from principal where name = ?").param(name).query(UUID.class).single();
-  }
-
   private String epochOf(Stranger stranger) throws Exception {
     stranger.connect();
     var chat = chats.currentFor(idOf(stranger)).orElseThrow();
@@ -549,24 +489,7 @@ class ChatTest {
     return chat.epoch();
   }
 
-  private int activeSeats() {
-    return db.sql("select count(*) from chat_member where active").query(Integer.class).single();
-  }
-
-  private int count(String table) {
-    return db.sql("select count(*) from " + table).query(Integer.class).single();
-  }
-
   private static String type(JsonNode event) {
     return event.path("type").asString();
-  }
-
-  /** For effects of a dropped connection, which the server notices in its own time. */
-  private static void eventually(java.util.function.BooleanSupplier condition) throws Exception {
-    for (int i : IntStream.range(0, 100).toArray()) {
-      if (condition.getAsBoolean()) return;
-      Thread.sleep(20);
-    }
-    throw new AssertionError("did not happen within 2 seconds");
   }
 }

@@ -244,7 +244,7 @@ If the commit fails, the chat reopens and the caller gets an error. So once a pe
 | How often | One per encounter in each direction. After decline or expiry, only a new encounter makes a new request possible |
 | After eviction | A sent request survives. The recipient sees the sender's snapshot from that encounter |
 | Crossed requests | The second person's request is treated as acceptance |
-| Decline | The sender keeps seeing "Request sent" until it expires. They are not told |
+| Decline | The sender keeps seeing "Request sent" until it expires. They are not told. If the person who declined later asks too, that is both people's consent and connects them |
 | Expiry | The sender sees "No response". The recipient's copy disappears |
 | Acceptance | Creates the connection in the same transaction that checks blocks. Both are told |
 
@@ -310,7 +310,7 @@ recent(owner_id, partner_id, encounter_id, partner_name, partner_avatar,
        own_name, own_avatar, requested_at, ended_at, expires_at,
        pk (owner_id, partner_id))
 connection_request(id uuid pk, low_id, high_id, sender_id, encounter_id, snapshots,
-                   declined_at, expires_at, unique (sender_id, encounter_id))
+                   created_at, declined_at, expires_at, unique (sender_id, encounter_id))
 connection(id uuid pk, low_id, high_id, snapshots, created_at, unique (low_id, high_id))
 block(low_id, high_id, blocker_id, created_at, pk (low_id, high_id, blocker_id))
 report(id uuid pk, reporter_id, request_id, reported_id, source, category, note,

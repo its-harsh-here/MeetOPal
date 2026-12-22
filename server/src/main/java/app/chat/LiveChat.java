@@ -80,6 +80,10 @@ final class LiveChat {
     return first.member.person().equals(person) || second.member.person().equals(person);
   }
 
+  synchronized boolean hasWords() {
+    return seq > 0;
+  }
+
   UUID partnerOf(UUID person) {
     return other(person).member.person();
   }
