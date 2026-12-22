@@ -55,8 +55,13 @@ class SessionController {
         .body(new Session(created.person().identity(), "idle"));
   }
 
+  /** Answers 204 to a browser we do not know, which is a normal first visit and not an error. */
   @GetMapping
-  Session current(@AuthenticationPrincipal Me me) {
+  ResponseEntity<Session> look(@AuthenticationPrincipal Me me) {
+    return me == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(current(me));
+  }
+
+  private Session current(@AuthenticationPrincipal Me me) {
     var person = people.find(me.id()).orElseThrow(SessionController::noSession);
     return new Session(person.identity(), people.stateOf(me.id()).name().toLowerCase());
   }

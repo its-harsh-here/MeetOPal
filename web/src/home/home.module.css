@@ -1,0 +1,222 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main > :first-child {
+  flex: 1 0 auto;
+  min-height: min(68dvh, 44rem);
+}
+
+.top {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 1.5rem clamp(1.25rem, 5vw, 4.5rem);
+}
+
+.brand {
+  font: 800 1.5rem / 1 var(--font-display);
+}
+
+.words {
+  position: relative;
+  max-width: 46rem;
+  padding: clamp(0.5rem, 4vh, 3rem) clamp(1.25rem, 5vw, 4.5rem) 0;
+}
+
+.words h1 {
+  max-width: 9ch;
+  font-size: clamp(3.1rem, min(8.2vw, 13.5dvh), 6.75rem);
+  line-height: 0.93;
+}
+
+.words p {
+  max-width: 34ch;
+  margin-top: 1.25rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.3rem);
+}
+
+.me {
+  display: block;
+  position: absolute;
+  bottom: 0.6rem;
+  left: 47%;
+  width: clamp(150px, min(21vw, 32dvh), 262px);
+}
+
+.paper {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.25rem clamp(2rem, 6vw, 6rem);
+  align-items: start;
+  padding: 0.5rem clamp(1.25rem, 5vw, 4.5rem) 2rem;
+}
+
+.start {
+  max-width: 21rem;
+}
+
+.start button {
+  font-size: 1.85rem;
+}
+
+.terms {
+  margin-top: 0.75rem;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 2rem;
+  justify-content: start;
+  align-items: center;
+}
+
+.identity > p {
+  color: var(--text-soft);
+}
+
+.identity h2 {
+  grid-column: 1;
+  font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+}
+
+.change {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.problem {
+  grid-column: 1 / -1;
+  color: var(--warning-text);
+  font-weight: 600;
+}
+
+.problem:empty {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .words p {
+    max-width: 26ch;
+  }
+  .me {
+    position: static;
+    width: min(42vw, 168px);
+    margin: 1.5rem 0 -0.9rem 1.25rem;
+  }
+  .paper {
+    grid-template-columns: 1fr;
+    padding-top: 0;
+  }
+  .identity {
+    grid-row: 1;
+    grid-template-columns: 1fr;
+  }
+  .change {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 0.75rem;
+  }
+  .start {
+    max-width: none;
+  }
+  .start button {
+    width: 100%;
+  }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend,
+.names legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+}
+
+.creature,
+.name {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.creature input,
+.name input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.creature svg {
+  display: block;
+  padding: 0.35rem;
+  border-radius: 24px 19px 26px 18px / 20px 26px 19px 24px;
+}
+
+/* Selection is a shape and a mark, never Terracotta alone. */
+.creature input:checked ~ svg {
+  background: var(--shade);
+  box-shadow: inset 0 0 0 3.5px var(--text);
+}
+
+.creature input:focus-visible ~ svg,
+.name input:focus-visible ~ span {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.35rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.name span {
+  display: block;
+  padding: 0.5rem 0.8rem 0.55rem;
+  border-radius: 18px 15px 20px 14px / 15px 20px 14px 18px;
+  font: 700 1.125rem / 1.2 var(--font-display);
+}
+
+.name input:checked ~ span {
+  background: var(--mine);
+  color: var(--mine-text);
+}
+
+.name input:checked ~ span::before {
+  content: "✓ ";
+}
+
+.more {
+  margin-top: 0.5rem;
+}

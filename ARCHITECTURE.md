@@ -366,7 +366,7 @@ JSON only. Every response under `/api` carries `Cache-Control: no-store`. Errors
 | Method and path | Purpose | Notable failures |
 | --- | --- | --- |
 | `POST /api/session` | Create or resume; sets cookie | 429 |
-| `GET /api/session` | Own identity and state | 401 |
+| `GET /api/session` | Own identity and state; 204 for an unknown browser | |
 | `PUT /api/session/identity` | Change name and avatar | 409 `busy` |
 | `GET /api/presence` | Online count, or hidden | |
 | `GET /api/recents` | Up to five | |

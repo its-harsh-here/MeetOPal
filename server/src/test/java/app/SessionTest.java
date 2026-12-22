@@ -106,7 +106,7 @@ class SessionTest {
     assertThat(readable(cookie)).isTrue();
     clock.advance(MS);
     assertThat(readable(cookie)).isFalse();
-    http.perform(get("/api/session").cookie(cookie)).andExpect(status().isUnauthorized());
+    http.perform(get("/api/session").cookie(cookie)).andExpect(status().isNoContent());
   }
 
   @Test
@@ -122,7 +122,7 @@ class SessionTest {
     clock.advance(Params.SESSION_ABSOLUTE.minus(used).minus(MS));
     http.perform(get("/api/session").cookie(cookie)).andExpect(status().isOk());
     clock.advance(MS);
-    http.perform(get("/api/session").cookie(cookie)).andExpect(status().isUnauthorized());
+    http.perform(get("/api/session").cookie(cookie)).andExpect(status().isNoContent());
   }
 
   @Test

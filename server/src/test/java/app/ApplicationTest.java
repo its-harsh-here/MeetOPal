@@ -34,7 +34,7 @@ class ApplicationTest {
     for (var path : List.of("/api/presence", "/api/session", "/api/nothing", "/anything")) {
       http.perform(get(path)).andExpect(header().string("Cache-Control", "no-store"));
     }
-    http.perform(get("/api/session"))
+    http.perform(get("/api/nothing"))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.code").value("no_session"));
   }

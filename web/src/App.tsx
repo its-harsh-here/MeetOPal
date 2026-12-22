@@ -1,25 +1,21 @@
-import { useEffect, useState } from "react";
-import { PRODUCT_NAME } from "./product";
-
-type Status = "checking" | "connected" | "unavailable";
-
-const MESSAGE: Record<Status, string> = {
-  checking: "Checking the server…",
-  connected: "Server connected",
-  unavailable: "Server unavailable",
-};
+import { BrowserRouter, Route, Routes } from "react-router";
+import { Chat } from "./chat/Chat";
+import { Home } from "./home/Home";
+import { NotFound, Privacy, Rules } from "./pages/Pages";
+import { SessionProvider } from "./state/session";
 
 export function App() {
-  const [status, setStatus] = useState<Status>("checking");
-  useEffect(() => {
-    fetch("/api/presence")
-      .then((response) => setStatus(response.ok ? "connected" : "unavailable"))
-      .catch(() => setStatus("unavailable"));
-  }, []);
   return (
-    <main>
-      <h1>{PRODUCT_NAME}</h1>
-      <p role="status">{MESSAGE[status]}</p>
-    </main>
+    <SessionProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/rules" element={<Rules />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
   );
 }

@@ -1,0 +1,43 @@
+/* Core palette. These four values are locked in DESIGN.md. */
+:root {
+  --forest: #173b32;
+  --bone: #e9ddc9;
+  --terracotta: #b65a43;
+  --sage: #929982;
+
+  /* Derived shades. tokens.test.ts measures every text pairing below. */
+  --forest-deep: #0f2923;
+  --forest-lift: #234f43;
+  --bone-shade: #d8cbb4;
+  --terracotta-dark: #8f3f2b;
+  --terracotta-light: #e3967e;
+
+  /* Drawings keep their colours in both themes. */
+  --ink: var(--forest);
+
+  --page: var(--bone);
+  --text: var(--forest);
+  --text-soft: #3f5c50;
+  --edge: var(--forest);
+  --shade: var(--bone-shade);
+  --warning-text: var(--terracotta-dark);
+  --mine: var(--forest);
+  --mine-text: var(--bone);
+
+  --font-display: "Shantell Sans Variable", ui-rounded, sans-serif;
+  --font-text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: var(--forest-deep);
+  --text: var(--bone);
+  --text-soft: #b9bca8;
+  --edge: var(--sage);
+  --shade: var(--forest);
+  --warning-text: var(--terracotta-light);
+  --mine: var(--bone);
+  --mine-text: var(--forest);
+  color-scheme: dark;
+}

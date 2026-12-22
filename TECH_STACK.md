@@ -95,14 +95,18 @@ Known limits of the choice: a single machine is exposed to a [single-host failur
 
 Consequences: body text is always Forest on Bone or Bone on Forest. Selected states never rely on Terracotta alone; they add a shape or mark. Dark mode uses Forest as the base and may use a derived lighter terracotta for text, which `DESIGN.md` permits and which must measure at least 4.5:1.
 
-### Typography shortlist
+### Typography
 
-| Role | Candidate | Licence and coverage | Latin file |
+| Role | Typeface | Licence and coverage | Latin file |
 | --- | --- | --- | --- |
-| Display | [Shantell Sans](https://fontsource.org/fonts/shantell-sans) | OFL-1.1; Latin, Latin Extended, Cyrillic, Vietnamese | 46 KB (one weight) |
-| Text and UI | [Atkinson Hyperlegible Next](https://fontsource.org/fonts/atkinson-hyperlegible-next) | OFL-1.1; Latin, Latin Extended | 12 KB per weight |
+| Display | [Shantell Sans](https://fontsource.org/fonts/shantell-sans) | OFL-1.1; Latin, Latin Extended, Cyrillic, Vietnamese | 79 KB (all weights) |
+| Text and UI | [Atkinson Hyperlegible Next](https://fontsource.org/fonts/atkinson-hyperlegible-next) | OFL-1.1; Latin, Latin Extended | 34 KB (all weights) |
 
-Final selection happens in Phase 1.4 against rendered screens. Budget: 120 KB of self-hosted font files on first load. Neither face covers Indic, Arabic or CJK scripts, so messages in those scripts use system fonts.
+Both were confirmed in Phase 1.4 against rendered screens. The weight axis file of Shantell Sans is 79 KB and Atkinson's is 34 KB, 113 KB together. Budget: 120 KB of self-hosted font files on first load. Neither face covers Indic, Arabic or CJK scripts, so messages in those scripts use system fonts.
+
+### Composition chosen in Phase 1.4
+
+Three were drawn and compared. *The grove* won: your creature stands on the lit page while a pair of eyes looks back from the dark undergrowth. It shows the product instead of describing it, and it carries through waiting and matching. *The open sketchbook* was a common split layout. *The parade* let Terracotta outrank Forest and hid the visitor's identity. All drawings are original and live in `web/src/art/`.
 
 ### Design skills
 
