@@ -1,6 +1,6 @@
 # Deployment and Operations
 
-Status: **proposed for owner approval** (Stage A review). **Nothing here has been provisioned or run on a real account.** Every procedure is marked *untested* until the plan step that proves it. Evidence labels are defined in `TECH_STACK.md`; named parameters in `ARCHITECTURE.md` section 3.
+Status: design **approved by the owner on 2026-12-22**, including decisions O1–O9. Approval does not cover accounts, spending or deployment. **Nothing here has been provisioned or run on a real account.** Every procedure is marked *untested* until the plan step that proves it. Evidence labels are defined in `TECH_STACK.md`; named parameters in `ARCHITECTURE.md` section 3.
 
 ## 1. Topology
 

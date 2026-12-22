@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: **Phase 0 review finished, waiting for owner approval.** No application code exists. Decisions O1–O9 are in `ARCHITECTURE.md` section 14, named parameters in its section 3, hosting in `DEPLOYMENT.md`.
+Status: **Review approved on 2026-12-22. Phase 0B in progress.** Progress is recorded in section 2. Decisions O1–O9 are in `ARCHITECTURE.md` section 14, named parameters in its section 3, hosting in `DEPLOYMENT.md`.
 
 ## 1. Rules
 
@@ -17,11 +17,9 @@ Status: **Phase 0 review finished, waiting for owner approval.** No application 
 | Step | Outcome | Status |
 | --- | --- | --- |
 | 0.1 | Documents audited, stack and architecture proposed, risky assumptions probed | Done 2026-12-22 |
-| 0.2 | Owner approves O1–O9 or changes them; decisions recorded | **Waiting** |
+| 0.2 | Owner approves O1–O9 or changes them; decisions recorded | Done 2026-12-22: all approved |
 
 ### Phase 0B: Scaffolding (after approval)
-
-Branch `phase/0-scaffold`.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
@@ -33,7 +31,7 @@ Branch `phase/0-scaffold`.
 
 ### Phase 1: Foundation, landing and identity
 
-Branch `phase/1-foundation`. Depends on 0B.
+Depends on 0B.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
@@ -47,7 +45,7 @@ Branch `phase/1-foundation`. Depends on 0B.
 
 ### Phase 2: Matching, stranger chat and safety
 
-Branch `phase/2-chat`. Depends on Phase 1.
+Depends on Phase 1.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
@@ -62,7 +60,7 @@ Branch `phase/2-chat`. Depends on Phase 1.
 
 ### Phase 3: Recents, requests and connections
 
-Branch `phase/3-connections`. Depends on Phase 2.
+Depends on Phase 2.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
@@ -74,7 +72,7 @@ Branch `phase/3-connections`. Depends on Phase 2.
 
 ### Phase 4: Hardening, polish and release
 
-Branch `phase/4-release`. Depends on Phase 3.
+Depends on Phase 3.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
@@ -98,8 +96,6 @@ Design walkthroughs were done for all six on 2026-12-22. "Probed" means the data
 | S5 | A connected message expires while cleanup is stopped; the user reconnects; later a backup is restored | Unreadable at expiry in list, live delivery and replay. After restore the table is empty; other expired rows are unreadable and purged before readiness | `expires_at` check on every read and send; unlogged table; startup purge | Test clock at the boundary with purge disabled; restore drill with marker rows | Restore part probed |
 | S6 | Report and end arrive together | Within the hold, both orders store the same last 20 messages. After the hold or a restart, only details without text. No other conversation is stored, and held text is gone after 5 min | Chat lock; `chat.report_hold`; single evidence transaction | Force both orders; compare evidence; run a second chat with marker text and assert it is absent; advance the clock and assert the buffer is empty | Walkthrough |
 
-If O3 is declined, S6 changes: report-first keeps text, end-first keeps none.
-
 ## 4. Requirement coverage
 
 | `MVP.md` | Step | Main check |
@@ -119,11 +115,11 @@ If O3 is declined, S6 changes: report-first keeps text, end-first keeps none.
 
 ## 5. Git workflow
 
-- `main` stays releasable. One phase branch at a time from the current `main`. This review sits on its own branch and merges first.
-- Merge through **pull requests**, even though the repository has no branch protection today, because CI results and review notes stay attached to the change. A second founder reviewing is recommended, not required.
+- `main` stays releasable. Owner's instruction of 2026-12-22: **every commit gets its own pull request, which is merged automatically once its checks pass.** So each commit must be complete, reviewed and tested by itself.
+- One working branch at a time, restarted from the current `main` after each merge. Merges are squashed, so `main` has one commit per pull request.
+- A pull request with a failing check is fixed, never merged.
 - If the GitHub plan allows it for this private repository, protect `main`: require CI, forbid force pushes. Otherwise the pull-request rule is by agreement.
-- Pushing, opening a pull request and deploying each need the owner's permission.
-- Delete a phase branch only after confirming its merge.
+- Pushing, opening and merging pull requests in this repository is approved. Deploying, creating accounts and spending are not.
 
 ## 6. Visual and accessibility checks
 

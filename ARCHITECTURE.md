@@ -1,8 +1,8 @@
 # System Architecture
 
-Status: **proposed for owner approval** (Stage A review). Scope comes from `MVP.md`, visual direction from `DESIGN.md`. Versions and evidence labels are defined in `TECH_STACK.md`. Hosting is in `DEPLOYMENT.md`. Scenarios and tests are in `IMPLEMENTATION_PLAN.md`.
+Status: **approved by the owner on 2026-12-22**, including decisions O1–O9. Scope comes from `MVP.md`, visual direction from `DESIGN.md`. Versions and evidence labels are defined in `TECH_STACK.md`. Hosting is in `DEPLOYMENT.md`. Scenarios and tests are in `IMPLEMENTATION_PLAN.md`.
 
-Decision markers: **[C]** confirmed requirement from the brief, **[E]** engineering decision we own, **[O]** needs owner approval (listed in section 14).
+Decision markers: **[C]** confirmed requirement from the brief, **[E]** engineering decision we own, **[O]** owner decision, approved (listed in section 14).
 
 ## 1. Overview
 
@@ -154,7 +154,7 @@ Four separate things that must not be confused:
 
 A block is stored between two principals, in both directions, with no expiry of its own. While both principals exist they can never be matched, request, connect or message. If either principal is deleted, that principal can never return, so removing the row does not reopen the pair.
 
-**Gap:** if either person clears cookies, uses another browser or device, or private browsing, the server sees a new principal and the two humans can meet again. The approved wording would be: *"You won't be matched with this person again on this browser. If either of you clears site data or uses another device, we can't recognise you."* Closing the gap needs accounts (excluded), fingerprinting (invasive) or IP matching (would block whole campuses). None is recommended.
+**Gap:** if either person clears cookies, uses another browser or device, or private browsing, the server sees a new principal and the two humans can meet again. The approved wording is: *"You won't be matched with this person again on this browser. If either of you clears site data or uses another device, we can't recognise you."* Closing the gap needs accounts (excluded), fingerprinting (invasive) or IP matching (would block whole campuses). None is recommended.
 
 ## 6. Matching
 
@@ -277,7 +277,7 @@ A connection lasts until either person removes it, blocks, or their session expi
 
 A report stores: category, optional note (500 characters), both principal IDs, both snapshots, times, and the last `evidence.max` messages from both sides of that conversation. Before sending, the page states that these messages will be shared with moderators. No IP address is stored. "Report and block" is one action.
 
-**Why hold text for five minutes after the end [O3].** Without it, sending abuse and pressing End removes the proof. The held text is in memory only, cannot be read by either person, is used only if one of them files a report, and is then discarded. Without approval, a report after the end contains no text.
+**Why hold text for five minutes after the end [O3].** Without it, sending abuse and pressing End removes the proof. The held text is in memory only, cannot be read by either person, is used only if one of them files a report, and is then discarded. After the hold, a report contains no text.
 
 | Moment of report | Evidence |
 | --- | --- |
@@ -491,7 +491,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 
 ## 14. Owner decisions
 
-One approval accepts every recommendation below. To change one, name its number.
+**All nine recommendations were approved on 2026-12-22.** Changing one needs a new owner decision, recorded here.
 
 | # | Decision | Recommendation | Impact on people | If you choose differently |
 | --- | --- | --- | --- | --- |

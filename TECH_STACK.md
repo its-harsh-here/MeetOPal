@@ -1,6 +1,6 @@
 # Technology Stack
 
-Status: **proposed for owner approval** (Stage A review). All links were checked on 2026-12-22 unless stated otherwise.
+Status: **approved by the owner on 2026-12-22**, including decisions O1–O9. All links were checked on 2026-12-22 unless stated otherwise.
 
 How to read the evidence labels used in every engineering document:
 
