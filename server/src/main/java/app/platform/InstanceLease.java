@@ -4,9 +4,12 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
@@ -34,13 +37,19 @@ public class InstanceLease implements SmartLifecycle, HealthIndicator {
   private static final Duration RECOVERY = Duration.ofSeconds(30);
 
   private final JdbcConnectionDetails database;
-  private final List<Listener> listeners;
+  private final Supplier<Stream<Listener>> listeners;
   private volatile boolean running;
   private volatile boolean held;
   private Connection connection;
   private Thread thread;
 
-  InstanceLease(JdbcConnectionDetails database, List<Listener> listeners) {
+  /** Looks listeners up late, because some of them need the lease themselves. */
+  @Autowired
+  InstanceLease(JdbcConnectionDetails database, ObjectProvider<Listener> listeners) {
+    this(database, listeners::orderedStream);
+  }
+
+  InstanceLease(JdbcConnectionDetails database, Supplier<Stream<Listener>> listeners) {
     this.database = database;
     this.listeners = listeners;
   }
@@ -74,7 +83,7 @@ public class InstanceLease implements SmartLifecycle, HealthIndicator {
 
   private void activate() {
     try {
-      listeners.forEach(Listener::leaseAcquired);
+      listeners.get().forEach(Listener::leaseAcquired);
       held = true;
       log.info("lease acquired");
     } catch (RuntimeException e) {
@@ -97,7 +106,7 @@ public class InstanceLease implements SmartLifecycle, HealthIndicator {
       }
       Thread.sleep(RETRY);
     }
-    listeners.forEach(Listener::leaseLost);
+    listeners.get().forEach(Listener::leaseLost);
   }
 
   private boolean tryAcquire() {

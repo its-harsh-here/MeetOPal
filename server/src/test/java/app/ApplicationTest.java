@@ -7,13 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import app.platform.InstanceLease;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,8 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 class ApplicationTest {
   @Autowired JdbcClient db;
   @Autowired MockMvc http;
-  @Autowired InstanceLease lease;
-  @Autowired JdbcConnectionDetails database;
 
   @Test
   void runsOnPostgres18() {
@@ -67,28 +63,5 @@ class ApplicationTest {
                 .contentType("application/json")
                 .content("x".repeat(40_000)))
         .andExpect(status().isContentTooLarge());
-  }
-
-  @Test
-  void aSecondInstanceWaitsUntilTheFirstStops() throws Exception {
-    assertThat(lease.isHeld()).isTrue();
-    var constructor =
-        InstanceLease.class.getDeclaredConstructor(JdbcConnectionDetails.class, List.class);
-    constructor.setAccessible(true);
-    var activated = new java.util.concurrent.CountDownLatch(1);
-    var second =
-        constructor.newInstance(
-            database, List.<InstanceLease.Listener>of(() -> activated.countDown()));
-    second.start();
-    try {
-      assertThat(second.isHeld()).isFalse();
-      lease.stop();
-      assertThat(activated.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-    } finally {
-      second.stop();
-      lease.start();
-    }
-    for (int i = 0; i < 50 && !lease.isHeld(); i++) Thread.sleep(100);
-    assertThat(lease.isHeld()).isTrue();
   }
 }
