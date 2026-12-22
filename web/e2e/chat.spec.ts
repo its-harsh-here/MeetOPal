@@ -1,0 +1,105 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect } from "@playwright/test";
+import { lines, say, test } from "./people";
+
+test("two strangers meet, talk and part", async ({ meet }) => {
+  const [a, b] = await meet();
+  await say(a, "Hello there");
+  await expect(lines(b)).toHaveText(/Hello there/);
+  await say(b, "<img src=x onerror=alert(1)> नमस्ते 🦊");
+  await expect(lines(a).nth(1)).toContainText("<img src=x onerror=alert(1)> नमस्ते 🦊");
+  await expect(a.page.getByText("Sent")).toBeVisible();
+
+  await a.page.getByRole("button", { name: "End chat" }).click();
+  await expect(b.page.getByText("This chat has ended")).toBeVisible();
+  await expect(b.page.getByRole("textbox")).toBeHidden();
+  await expect(b.page.getByRole("region", { name: "What next" })).toBeFocused();
+  await expect(lines(b), "what was said stays until b leaves").toHaveCount(2);
+});
+
+test("skipping finds the next person and leaves the first behind", async ({ arrive, meet }) => {
+  const [a, b] = await meet();
+  await say(b, "first chat");
+  await expect(lines(a)).toHaveCount(1);
+  const c = await arrive();
+  await expect(c.page.getByRole("heading", { name: "Looking for someone…" })).toBeVisible();
+  await a.page.getByRole("button", { name: "Skip" }).click();
+  await expect(a.page.getByRole("heading", { name: c.name })).toBeVisible();
+  await expect(lines(a)).toHaveCount(0);
+  await expect(b.page.getByText("This chat has ended")).toBeVisible();
+  await say(a, "second chat");
+  await expect(lines(c)).toHaveText(/second chat/);
+});
+
+test("a refresh brings the conversation back", async ({ meet }) => {
+  const [a, b] = await meet();
+  await say(a, "one");
+  await say(b, "two");
+  await expect(lines(a)).toHaveCount(2);
+  await a.page.reload();
+  await expect(lines(a)).toHaveText([/You: one/, new RegExp(`${b.name}: two`)]);
+  await say(a, "three");
+  await expect(lines(b)).toHaveCount(3);
+});
+
+test("messages written offline arrive once the network returns", async ({ meet }) => {
+  const [a, b] = await meet();
+  await b.page.goto("about:blank");
+  await expect(a.page.getByText("Lost connection. Waiting for them…")).toBeVisible();
+  await say(a, "are you there?");
+  await b.page.goBack();
+  await expect(lines(b)).toHaveText(/are you there\?/);
+  await expect(a.page.getByText("Chatting with you")).toBeVisible();
+});
+
+test("a second tab takes over, and the first can take back", async ({ meet }) => {
+  const [a, b] = await meet();
+  const first = a.page;
+  const second = await a.context.newPage();
+  await second.goto("/chat");
+  await expect(second.getByRole("heading", { name: b.name })).toBeVisible();
+  await expect(first.getByRole("heading", { name: "You’re open in another tab." })).toBeVisible();
+  await first.getByRole("button", { name: "Use this one" }).click();
+  await expect(first.getByRole("heading", { name: b.name })).toBeVisible();
+  await say(a, "back in the first tab");
+  await expect(lines(b)).toHaveCount(1);
+});
+
+test("home leads back to a chat that is still going", async ({ meet }) => {
+  const [a, b] = await meet();
+  await a.page.goto("/");
+  await a.page.getByRole("button", { name: "Back to your chat" }).click();
+  await expect(a.page.getByRole("heading", { name: b.name })).toBeVisible();
+});
+
+test("leaving the waiting page stops looking", async ({ arrive }) => {
+  const a = await arrive();
+  await a.page.getByRole("button", { name: "Stop looking" }).click();
+  await expect(a.page).toHaveURL("/");
+  const b = await arrive();
+  await expect(b.page.getByRole("heading", { name: "Looking for someone…" })).toBeVisible();
+  await expect(a.page.getByRole("button", { name: "Start chatting" })).toBeVisible();
+  await b.page.getByRole("button", { name: "Stop looking" }).click();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a long chat works on a small phone in ${colorScheme}`, async ({ meet }) => {
+    const viewport = { width: 360, height: 640 };
+    const [a, b] = await meet({ viewport, colorScheme, reducedMotion: "reduce" });
+    await say(a, "w".repeat(300));
+    await say(b, "A sentence that is long enough to wrap over several lines. ".repeat(8));
+    for (let i = 0; i < 6; i++) {
+      await say(a, `line ${i}`);
+      await expect(lines(a)).toHaveCount(i + 3);
+    }
+    await expect(lines(b).last()).toBeInViewport();
+    for (const { page } of [a, b]) {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      await expect(page.getByRole("textbox")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    }
+    await a.page.getByRole("button", { name: "End chat" }).click();
+    await expect(lines(b).last(), "the panel does not cover the last line").toBeInViewport();
+  });
+}
