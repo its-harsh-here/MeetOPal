@@ -302,7 +302,7 @@ Key constraints (types shortened):
 principal(id uuid pk, token_hash bytea unique, name, avatar,
           created_at, idle_expires_at, absolute_expires_at, suspended_until)
 queue_entry(principal_id uuid pk, enqueued_at)
-chat(id uuid pk, low_id, high_id, started_at, ended_at, end_reason, reconnect_deadline,
+chat(id uuid pk, low_id, high_id, started_at, ended_at, end_reason,
      check (low_id < high_id))
 chat_member(chat_id, principal_id, name, avatar, active bool, pk (chat_id, principal_id))
 recent(owner_id, partner_id, encounter_id, partner_name, partner_avatar,
@@ -469,7 +469,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 
 - **Network.** The app has no public address. Only the tunnel reaches it, so `CF-Connecting-IP` can be trusted. The database is on the private network.
 - **Cross-site requests.** Cookies are `SameSite=Lax`. Every state-changing request must also have our exact `Origin` and `Content-Type: application/json`. Spring's token-based CSRF is off because this replaces it.
-- **WebSocket.** The upgrade requires a valid session and an exact `Origin` match. A suspended or expired session closes its open socket.
+- **WebSocket.** The upgrade requires a valid session and an exact `Origin` match. An expired session closes its open socket. Suspension ends the current chat and refuses joining and sending.
 - **Text safety.** Messages render as text nodes only, with no HTML, Markdown or clickable links. The server removes control characters and bidirectional overrides. A strict Content Security Policy allows only our own origin.
 - **Logs and telemetry.** Never message text, notes, tokens, cookies, IP addresses or display names. Allowed: event type, error code, durations, counts, and a random request ID. An automated test sends marker strings through every path and scans the logs.
 - **Encryption, stated accurately.** Traffic is encrypted from browser to Cloudflare, in the tunnel, and inside Fly's private network. It is **not end-to-end encrypted**: Cloudflare and our server handle messages in readable form, and a person with server access could technically read a live chat. The privacy page must say so.

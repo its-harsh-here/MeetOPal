@@ -17,7 +17,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "java -jar ../server/target/app.jar",
+      command: "java -jar ../server/target/app.jar --spring.profiles.active=local",
       url: "http://localhost:8081/actuator/health/readiness",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

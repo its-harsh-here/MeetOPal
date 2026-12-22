@@ -8,7 +8,7 @@ Status: **Review approved on 2026-12-22. Phase 0B in progress.** Progress is rec
 - Each step ends with something a person can see or a check that can fail.
 - **No one outside the team uses the app before Phase 2 is complete**, because that is when blocking and reporting exist. **No public launch before Phase 4 is complete.**
 - Tests use an injected clock, real PostgreSQL 18, real sockets where transport matters, and separate browser contexts as separate people. No sleeping in tests to wait for expiry.
-- This file records progress, so another session can resume from it.
+- This file records progress, so another session can resume from it. A step marked ✓ is merged with its checks passing.
 
 ## 2. Phases
 
@@ -37,9 +37,9 @@ Depends on 0B.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
-| 1.1 | Consistent errors, validation, security headers, origin and content-type checks, health on 8081 | Foreign or missing `Origin` refused; `no-store` on every `/api` route |
-| 1.2 | Principal table, relationship lock, instance lease, purge scheduler, log rules | Second instance stays not ready until the first stops; purge deletes only expired rows |
-| 1.3 | Start creates a session; returning restores it; identity can be changed | Idle and absolute expiry at one millisecond before, at, and after the limit; a changed name outside the list is refused; the landing page sets no cookie |
+| 1.1 ✓ | Consistent errors, validation, security headers, origin and content-type checks, health on 8081 | Foreign or missing `Origin` refused; `no-store` on every `/api` route |
+| 1.2 ✓ | Principal table, relationship lock, instance lease, purge scheduler, log rules | Second instance stays not ready until the first stops; purge deletes only expired rows |
+| 1.3 ✓ | Start creates a session; returning restores it; identity can be changed | Idle and absolute expiry at one millisecond before, at, and after the limit; a changed name outside the list is refused; the landing page sets no cookie |
 | 1.4 | **Designed** landing page and identity picker, light and dark. At least three distinct compositions explored before choosing | Section 6 |
 | 1.5 | Staging proves the network path. *Needs owner-provided accounts, domain and spending approval. Can run any time before Phase 2 exit* | Page and `/api` share a hostname; a socket survives 10 quiet minutes; app unreachable except through the tunnel; restart time measured; unlogged table confirmed; backup window read |
 

@@ -70,7 +70,7 @@ Configuration comes from environment variables with no defaults for secrets; the
 
 | Secret | Held in | Used by |
 | --- | --- | --- |
-| `DATABASE_URL` (direct) | Fly secrets | App, migration |
+| `DATABASE_URL` (direct, JDBC form with user and password) | Fly secrets | App, migration |
 | `TUNNEL_TOKEN` | Fly secrets | `cloudflared` |
 | `FLY_API_TOKEN`, scoped to one app | GitHub environment secret | CI |
 | `CLOUDFLARE_API_TOKEN`, scoped to one Worker | GitHub environment secret | CI |

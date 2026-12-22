@@ -1,3 +1,5 @@
-# Used only while recording the ahead-of-time cache in deploy/Dockerfile.
+# Used only while recording the ahead-of-time cache in deploy/Dockerfile. No database is contacted.
 spring:
   flyway.enabled: false
+  datasource.url: jdbc:postgresql://localhost:5432/none
+app.allowed-origins: http://localhost

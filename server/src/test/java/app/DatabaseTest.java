@@ -16,12 +16,25 @@ import org.testcontainers.utility.DockerImageName;
 /** Starts the whole application against a real PostgreSQL 18. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "app.scheduling=false",
+      "DATABASE_URL=replaced-by-the-container",
+      "app.allowed-origins=https://test.example",
+      "management.server.port=0"
+    })
 @AutoConfigureMockMvc
 @Import(DatabaseTest.Containers.class)
 public @interface DatabaseTest {
   @TestConfiguration(proxyBeanMethods = false)
   class Containers {
+    @Bean
+    @org.springframework.context.annotation.Primary
+    TestClock testClock() {
+      return new TestClock();
+    }
+
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {

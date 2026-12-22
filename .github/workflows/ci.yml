@@ -63,7 +63,7 @@ jobs:
           docker network create t
           docker run -d --name db --network t -e POSTGRES_DB=app -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app public.ecr.aws/docker/library/postgres:18-alpine
           until docker exec db pg_isready -h 127.0.0.1 -U app; do sleep 1; done
-          docker run -d --name app --network t --memory 1g -p 8081:8081 -e DATABASE_URL=jdbc:postgresql://db:5432/app chat-app \
+          docker run -d --name app --network t --memory 1g -p 8081:8081 -e ALLOWED_ORIGINS=https://example.test -e 'DATABASE_URL=jdbc:postgresql://db:5432/app?user=app&password=app' chat-app \
             java -XX:AOTCache=app.aot -XX:AOTMode=on -jar app.jar
           for i in $(seq 40); do curl -sf localhost:8081/actuator/health/readiness && exit 0; sleep 1; done
           docker logs app; exit 1
