@@ -1,125 +1,151 @@
 # Implementation Plan
 
-## 1. Purpose
+Status: **Review approved on 2026-12-22. Phase 0B in progress.** Progress is recorded in section 2. Decisions O1–O9 are in `ARCHITECTURE.md` section 14, named parameters in its section 3, hosting in `DEPLOYMENT.md`.
 
-Create a clear, phased implementation sequence for the MVP. The plan
-should be practical for a small team and should avoid excessive
-project-management overhead.
+## 1. Rules
 
-Claude should finalise the detailed tasks after researching and
-completing `TECH_STACK.md` and `ARCHITECTURE.md`.
+- Phases run in order. Steps inside a phase run in order unless marked independent.
+- Each step ends with something a person can see or a check that can fail.
+- **No one outside the team uses the app before Phase 2 is complete**, because that is when blocking and reporting exist. **No public launch before Phase 4 is complete.**
+- Tests use an injected clock, real PostgreSQL 18, real sockets where transport matters, and separate browser contexts as separate people. No sleeping in tests to wait for expiry.
+- This file records progress, so another session can resume from it.
 
-## 2. Planning principles
+## 2. Phases
 
--   Implement the smallest complete product in dependency order.
--   Use phases with small sub-phases (for example, Phase 1.1, 1.2).
--   Each sub-phase should have a clear outcome and acceptance criteria.
--   Keep tasks independently understandable and reasonably reviewable.
--   Do not create tasks for speculative features outside `MVP.md`.
--   Include meaningful testing at the points where behaviour or
-    integration risk justifies it.
--   Do not spam tests for trivial getters, trivial wiring or
-    implementation details with no meaningful risk.
--   Include local development, CI, deployment and operational
-    readiness---not just feature coding.
--   Identify dependencies and risks before implementation.
--   Keep this plan updated when an approved decision changes.
+### Phase 0A: Review (this stage)
 
-## 3. Suggested phase structure
+| Step | Outcome | Status |
+| --- | --- | --- |
+| 0.1 | Documents audited, stack and architecture proposed, risky assumptions probed | Done 2026-12-22 |
+| 0.2 | Owner approves O1–O9 or changes them; decisions recorded | Done 2026-12-22: all approved |
 
-Claude should adjust sequencing to the final architecture, while
-preserving MVP scope.
+### Phase 0B: Scaffolding (after approval)
 
-### Phase 0 --- Research and project foundation
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 0.3 | `server/`, `web/`, `contract/`, `deploy/` exist. One documented command starts database, server and page. The page shows live server status | Clean clone to running page by following the README only |
+| 0.4 | CI runs both builds, lint, one database test, one browser test, and builds and starts the image | A deliberately broken test fails CI |
+| 0.5 | Package rules enforced by ArchUnit | A deliberate violation fails |
 
--   Review and reconcile all project documents.
--   Research and lock the exact stack and architecture.
--   Establish repository structure, build tooling, environment
-    configuration and code quality checks.
--   Establish CI and a minimal deployable skeleton.
--   Confirm local development instructions.
+**Exit:** a clean clone builds and runs, CI is green, no product feature exists.
 
-### Phase 1 --- Core application foundation
+### Phase 1: Foundation, landing and identity
 
--   Implement database connectivity and migrations.
--   Implement anonymous session/identity foundations.
--   Establish API conventions, validation and error handling.
--   Implement health checks and essential operational logging.
--   Add meaningful tests for critical foundations.
+Depends on 0B.
 
-### Phase 2 --- Matching and stranger chat
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 1.1 | Consistent errors, validation, security headers, origin and content-type checks, health on 8081 | Foreign or missing `Origin` refused; `no-store` on every `/api` route |
+| 1.2 | Principal table, relationship lock, instance lease, purge scheduler, log rules | Second instance stays not ready until the first stops; purge deletes only expired rows |
+| 1.3 | Start creates a session; returning restores it; identity can be changed | Idle and absolute expiry at one millisecond before, at, and after the limit; a changed name outside the list is refused; the landing page sets no cookie |
+| 1.4 | **Designed** landing page and identity picker, light and dark. At least three distinct compositions explored before choosing | Section 6 |
+| 1.5 | Staging proves the network path. *Needs owner-provided accounts, domain and spending approval. Can run any time before Phase 2 exit* | Page and `/api` share a hostname; a socket survives 10 quiet minutes; app unreachable except through the tunnel; restart time measured; unlogged table confirmed; backup window read |
 
--   Implement queue lifecycle and matching rules.
--   Implement real-time connection and message flow.
--   Handle disconnects, reconnects, duplicate events and skip/end
-    behaviour.
--   Implement block enforcement and relevant rate limits.
--   Test critical matching concurrency and chat lifecycle scenarios.
+**Exit:** a visitor understands the app, picks an identity, returns tomorrow and is remembered.
 
-### Phase 3 --- Recent strangers and connections
+### Phase 2: Matching, stranger chat and safety
 
--   Implement the rolling recent-strangers list (maximum five).
--   Implement connection requests and mutual acceptance.
--   Implement connected-user messaging and the agreed expiry policy.
--   Test permissions, state transitions, expiry and deletion behaviour.
+Depends on Phase 1.
 
-### Phase 4 --- Safety, polish and release readiness
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 2.1 | Two visitors who press Start are paired; one alone sees waiting, then "no one right now" | S1; concurrent join, leave and end stress; no self, blocked or double pairing |
+| 2.2 | They exchange messages; sent and failed states are clear; Skip and End work | S2; ordering; duplicate suppression; limits; script and bidirectional text shown harmlessly; no message text in any table |
+| 2.3 | Refresh, lost network, second tab and server restart all behave as documented | Grace boundary on a test clock; replay; gap notice; tabs do not fight; restart with two live contexts |
+| 2.4 | Block from chat ends it and prevents rematching | S3 for matching; block persists over restart |
+| 2.5 | Report from chat, with evidence, plus the moderator page, audit and suspension | S6; idempotent retry; expired evidence unreadable; ops route refused on the public hostname and without a valid token |
+| 2.6 | Online count, hidden when low. Independent | Two tabs count once; hidden below the minimum and after restart |
 
--   Implement reporting and evidence-retention behaviour.
--   Complete abuse-prevention controls and privacy/data lifecycle
-    checks.
--   Finish responsive UI, accessibility and design refinement.
--   Run integration, end-to-end and failure-path checks proportionate to
-    risk.
--   Verify deployment, monitoring, backups and rollback procedure.
--   Conduct a release-readiness review.
+**Exit:** a closed test with invited people is safe to run. All six scenarios that apply so far pass.
 
-These are planning placeholders, not permission to add more product
-features. Claude should split phases into concise sub-phases with
-acceptance criteria once the architecture is known.
+### Phase 3: Recents, requests and connections
 
-## 4. Testing expectations
+Depends on Phase 2.
 
-Prioritise tests for: - Matching correctness, including concurrent users
-and duplicate matching attempts. - Block enforcement. - Session/identity
-permissions. - Connection-request state transitions and mutual
-acceptance. - Message delivery and access control. - Message expiry and
-deletion. - Rate limits and abuse-sensitive endpoints. - WebSocket
-disconnect/reconnect behaviour. - Critical database integration and
-migrations.
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 3.1 | Up to five recents with the identity from that chat; block and report from the list | S4; repeat partner moves to top; expiry; silent chats not listed |
+| 3.2 | Send, accept, decline; crossed requests connect | Every state transition; no second request after expiry and purge; S3 for acceptance; sender cannot detect a decline; limits |
+| 3.3 | Connected people exchange messages that expire; remove, block and report work | S5; access refused after removal or block; per-message expiry; evidence limited to unexpired rows |
 
-Use unit tests for meaningful business rules, integration tests for
-database/transport boundaries, and a small number of end-to-end tests
-for essential user journeys. Avoid tests that merely mirror every line
-of implementation.
+**Exit:** the whole journey in `MVP.md` section 3 works in two browsers.
+
+### Phase 4: Hardening, polish and release
+
+Depends on Phase 3.
+
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 4.1 | All limits and automatic restriction active | Each limit at its boundary; 200 people behind one IP are not blocked |
+| 4.2 | Privacy verified; rules and privacy pages match real behaviour | Marker strings through every path, then scan logs, tables and browser storage; every retention row has a passing test |
+| 4.3 | Release, rollback, restore and secret rotation rehearsed on staging | Each runbook run once, with times recorded in `DEPLOYMENT.md`; restored database shows no expired content |
+| 4.4 | Final design and accessibility pass on every screen | Section 6 |
+| 4.5 | Load check at twice the launch target | 1,000 sockets, 100 chats sending: acknowledgment p95 under 250 ms, memory under 70% |
+| 4.6 | Release review with the owner | Section 7 |
+
+## 3. Challenge scenarios
+
+Design walkthroughs were done for all six on 2026-12-22. "Probed" means the database behaviour was also exercised with throwaway code (`TECH_STACK.md` section 6). **None is a product test yet.**
+
+| # | Scenario | Expected outcome | Enforced by | Smallest credible test | Now |
+| --- | --- | --- | --- | --- | --- |
+| S1 | A joins from two tabs while B and C join; A retries after a lost acknowledgment | One active chat at most includes A. The older tab is superseded. The retry returns the existing chat | Relationship lock; `one_active_chat` index; join returns current state | Database test: barrier-started joins for A, A, B, C, repeated, asserting one pair. Control run without the lock must hit the index | Probed |
+| S2 | A skips B and matches C; a delayed event arrives from A's old socket | Refused as stale. Nothing reaches C, and the new chat is unaffected | Socket registry (superseded sockets cannot send); `chatId` check; page ignores other chats | Socket test: capture an old `chat.send` and `chat.end`, send after the new match on old and new sockets, assert C receives nothing | Walkthrough |
+| S3 | A blocks B while a match or acceptance is committing | Whichever takes the lock second sees the first. Final state never has both a block and an active chat, request, connection or message. After A sees "blocked", nothing arrives from B | Relationship lock; foreign key cascade; chat closing step before commit | Database test forcing **each** order with two held transactions, plus randomised rounds | Probed |
+| S4 | A changes name; then the owner of the list meets a sixth partner | B's entry for A keeps the old name. The oldest of six is evicted. Repeat partners do not use a second place | Snapshot columns; `recent` primary key; eviction in the end-chat transaction | Database test with six partners and one repeat | Walkthrough |
+| S5 | A connected message expires while cleanup is stopped; the user reconnects; later a backup is restored | Unreadable at expiry in list, live delivery and replay. After restore the table is empty; other expired rows are unreadable and purged before readiness | `expires_at` check on every read and send; unlogged table; startup purge | Test clock at the boundary with purge disabled; restore drill with marker rows | Restore part probed |
+| S6 | Report and end arrive together | Within the hold, both orders store the same last 20 messages. After the hold or a restart, only details without text. No other conversation is stored, and held text is gone after 5 min | Chat lock; `chat.report_hold`; single evidence transaction | Force both orders; compare evidence; run a second chat with marker text and assert it is absent; advance the clock and assert the buffer is empty | Walkthrough |
+
+## 4. Requirement coverage
+
+| `MVP.md` | Step | Main check |
+| --- | --- | --- |
+| 4.1 Landing and entry; honest count | 1.4, 2.6 | First-use browser journey; count rules |
+| 4.2 Identity | 1.3, 1.4 | Persistence and list validation |
+| 4.3 Matching | 2.1, 2.3, 2.4 | S1, S3 |
+| 4.4 Stranger chat | 2.2, 2.3 | S2, restart journey |
+| 4.5 Recents | 3.1 | S4 |
+| 4.6 Requests | 3.2 | S3, state transitions |
+| 4.7 Connected messages | 3.3 | S5 |
+| 4.8 Blocking, reporting, abuse | 2.4, 2.5, 4.1 | S3, S6, limits |
+| 5 Privacy and lifecycle | 1.2, 2.5, 3.3, 4.2, 4.3 | Retention tests, log scan, restore drill |
+| 6 Exclusions | Every review | Compare the diff with the list |
+| 7 Quality | 4.3, 4.4, 4.5 | Runbooks, accessibility, load |
+| 8 Open decisions | 0.2 | `ARCHITECTURE.md` sections 3 and 14 |
 
 ## 5. Git workflow
 
-Keep Git simple.
+- `main` stays releasable. Owner's instruction of 2026-12-22: **every commit gets its own pull request, which is merged automatically once its checks pass.** So each commit must be complete, reviewed and tested by itself.
+- One working branch at a time, restarted from the current `main` after each merge. Merges are squashed, so `main` has one commit per pull request.
+- A pull request with a failing check is fixed, never merged.
+- If the GitHub plan allows it for this private repository, protect `main`: require CI, forbid force pushes. Otherwise the pull-request rule is by agreement.
+- Pushing, opening and merging pull requests in this repository is approved. Deploying, creating accounts and spending are not.
 
--   `main` is the stable integration branch.
--   Create one working branch for the current phase, for example
-    `phase/1-foundation`.
--   Complete and review the phase on that branch.
--   Run the relevant checks and resolve issues.
--   Merge the completed phase branch into `main`.
--   Delete the completed phase branch after a successful merge.
--   Create a new phase branch for the next phase from the updated
-    `main`.
+## 6. Visual and accessibility checks
 
-Do not introduce a complex GitFlow model, long-lived development branch
-or unnecessary release branches. Use clear, consistent commit messages.
-Do not commit secrets, local environment files or generated build
-artifacts.
+Applied in 1.4, to each new screen, and in full at 4.4.
 
-Claude should specify whether merges are performed via pull request or
-direct merge based on the team's repository setup, without complicating
-the workflow.
+- Screens viewed at 360 px and 1280 px wide, light and dark, and compared with `DESIGN.md` sections 6, 7 and 10. Weaknesses are written down, fixed and viewed again.
+- States: waiting, matched, reconnecting, ended, no match, empty lists, error, slow down, reported, blocked.
+- 1,000-character and unbroken messages. The composer stays visible with a mobile keyboard. Real iOS and Android devices are needed for this; browser emulation is not enough, and any gap is reported.
+- Whole journey by keyboard; focus returns after dialogs; new messages and status changes are announced without repeating the history; reduced motion respected.
+- Contrast measured against the rules in `TECH_STACK.md` section 5; axe reports no serious issue.
+- First load: under 150 KB of compressed script and 120 KB of fonts.
 
-## 6. Definition of done
+## 7. Done
 
-A phase is complete when: - Its acceptance criteria are met. - Relevant
-meaningful tests pass. - No known critical regression remains. -
-Configuration and documentation are updated where necessary. - The code
-follows `CODING_PRINCIPLES.md`. - The phase can be merged without
-leaving the main branch knowingly broken.
+**A step** is done when its acceptance is met, its checks pass, and affected documents are updated.
+
+**A phase** is done when all steps are done, scenarios that apply pass, the exit statement has been demonstrated, and the report lists what works, how to reproduce it, results, risks and the next step.
+
+**Public launch** needs all of: Phase 4 done on staging; two named moderators (O8); audience rules and legal advice settled (O9); domain and final name chosen; alerts reaching a person; restore drill passed.
+
+## 8. Risks
+
+| Risk | Response |
+| --- | --- |
+| Empty room at launch | Invite groups at an announced time; watch wait time and match rate |
+| Abusers return with cleared cookies | Session limits now; Turnstile is the prepared next step |
+| Restart slower on real hardware than probed | Measured in 1.5, before Phase 2 depends on it |
+| Host behaves differently from its documentation | Same; Render is the second choice, and the app is an ordinary container |
+| Accounts or domain arrive late | Only 1.5 and Phase 4 release steps wait; everything else continues locally |
