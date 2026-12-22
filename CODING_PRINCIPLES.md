@@ -65,7 +65,9 @@ abstractions, layers, rules or documentation.
 -   Keep secrets and environment-specific configuration out of source
     control.
 -   Enforce permissions and business rules server-side.
--   Do not log credentials, tokens or message bodies unnecessarily.
+-   Never log or record in telemetry: message bodies, report notes,
+    credentials, tokens, cookies, IP addresses or display names. See
+    `ARCHITECTURE.md` section 13.
 -   Use secure defaults and follow the approved architecture's trust
     boundaries.
 
@@ -78,6 +80,8 @@ abstractions, layers, rules or documentation.
     tests.
 -   Do not test trivial implementation details without a reason.
 -   Keep tests understandable and maintainable.
+-   Control time with an injected clock and control concurrency with
+    explicit synchronisation. Do not use sleeps to make a test pass.
 
 ### Dependencies
 
