@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: **Review approved on 2026-12-22. Phase 0B in progress.** Progress is recorded in section 2. Decisions O1–O9 are in `ARCHITECTURE.md` section 14, named parameters in its section 3, hosting in `DEPLOYMENT.md`.
+Status on 2026-12-22: **every feature in `MVP.md` is built and tested locally and in CI. Not deployed.** What remains needs the owner: accounts, domain and spending approval for steps 1.5 and 4.3, real phones for 4.4, named moderators and legal advice for 4.6. Progress is recorded in section 2. Decisions O1–O9 are in `ARCHITECTURE.md` section 14, named parameters in its section 3, hosting in `DEPLOYMENT.md`.
 
 ## 1. Rules
 
@@ -41,7 +41,7 @@ Depends on 0B.
 | 1.2 ✓ | Principal table, relationship lock, instance lease, purge scheduler, log rules | Second instance stays not ready until the first stops; purge deletes only expired rows |
 | 1.3 ✓ | Start creates a session; returning restores it; identity can be changed | Idle and absolute expiry at one millisecond before, at, and after the limit; a changed name outside the list is refused; the landing page sets no cookie |
 | 1.4 ✓ | **Designed** landing page and identity picker, light and dark. At least three distinct compositions explored before choosing | Section 6 |
-| 1.5 | Staging proves the network path. *Needs owner-provided accounts, domain and spending approval. Can run any time before Phase 2 exit* | Page and `/api` share a hostname; a socket survives 10 quiet minutes; app unreachable except through the tunnel; restart time measured; unlogged table confirmed; backup window read |
+| 1.5 (waiting for owner) | Staging proves the network path. *Needs owner-provided accounts, domain and spending approval. Can run any time before Phase 2 exit* | Page and `/api` share a hostname; a socket survives 10 quiet minutes; app unreachable except through the tunnel; restart time measured; unlogged table confirmed; backup window read |
 
 **Exit:** a visitor understands the app, picks an identity, returns tomorrow and is remembered.
 
@@ -78,25 +78,25 @@ Depends on Phase 3.
 
 | Step | Outcome and acceptance | Checks |
 | --- | --- | --- |
-| 4.1 | All limits and automatic restriction active | Each limit at its boundary; 200 people behind one IP are not blocked |
-| 4.2 | Privacy verified; rules and privacy pages match real behaviour | Marker strings through every path, then scan logs, tables and browser storage; every retention row has a passing test |
-| 4.3 | Release, rollback, restore and secret rotation rehearsed on staging | Each runbook run once, with times recorded in `DEPLOYMENT.md`; restored database shows no expired content |
-| 4.4 | Final design and accessibility pass on every screen | Section 6 |
-| 4.5 | Load check at twice the launch target | 1,000 sockets, 100 chats sending: acknowledgment p95 under 250 ms, memory under 70% |
+| 4.1 ✓ | All limits and automatic restriction active | Each limit at its boundary; 200 people behind one IP are not blocked |
+| 4.2 ✓ | Privacy verified; rules and privacy pages match real behaviour | Marker strings through every path, then scan logs, tables and browser storage; every retention row has a passing test |
+| 4.3 (local part done) | Release, rollback, restore and secret rotation rehearsed on staging | Each runbook run once, with times recorded in `DEPLOYMENT.md`; restored database shows no expired content |
+| 4.4 (real phones left) | Final design and accessibility pass on every screen | Section 6 |
+| 4.5 ✓ | Load check at twice the launch target | 1,000 sockets, 100 chats sending: acknowledgment p95 under 250 ms, memory under 70% |
 | 4.6 | Release review with the owner | Section 7 |
 
 ## 3. Challenge scenarios
 
-Design walkthroughs were done for all six on 2026-12-22. "Probed" means the database behaviour was also exercised with throwaway code (`TECH_STACK.md` section 6). **None is a product test yet.**
+All six are now covered by automated tests against the real application; the last column names them.
 
-| # | Scenario | Expected outcome | Enforced by | Smallest credible test | Now |
+| # | Scenario | Expected outcome | Enforced by | Smallest credible test | Covered by |
 | --- | --- | --- | --- | --- | --- |
-| S1 | A joins from two tabs while B and C join; A retries after a lost acknowledgment | One active chat at most includes A. The older tab is superseded. The retry returns the existing chat | Relationship lock; `one_active_chat` index; join returns current state | Database test: barrier-started joins for A, A, B, C, repeated, asserting one pair. Control run without the lock must hit the index | Probed |
-| S2 | A skips B and matches C; a delayed event arrives from A's old socket | Refused as stale. Nothing reaches C, and the new chat is unaffected | Socket registry (superseded sockets cannot send); `chatId` check; page ignores other chats | Socket test: capture an old `chat.send` and `chat.end`, send after the new match on old and new sockets, assert C receives nothing | Walkthrough |
-| S3 | A blocks B while a match or acceptance is committing | Whichever takes the lock second sees the first. Final state never has both a block and an active chat, request, connection or message. After A sees "blocked", nothing arrives from B | Relationship lock; foreign key cascade; chat closing step before commit | Database test forcing **each** order with two held transactions, plus randomised rounds | Probed |
-| S4 | A changes name; then the owner of the list meets a sixth partner | B's entry for A keeps the old name. The oldest of six is evicted. Repeat partners do not use a second place | Snapshot columns; `recent` primary key; eviction in the end-chat transaction | Database test with six partners and one repeat | Walkthrough |
-| S5 | A connected message expires while cleanup is stopped; the user reconnects; later a backup is restored | Unreadable at expiry in list, live delivery and replay. After restore the table is empty; other expired rows are unreadable and purged before readiness | `expires_at` check on every read and send; unlogged table; startup purge | Test clock at the boundary with purge disabled; restore drill with marker rows | Restore part probed |
-| S6 | Report and end arrive together | Within the hold, both orders store the same last 20 messages. After the hold or a restart, only details without text. No other conversation is stored, and held text is gone after 5 min | Chat lock; `chat.report_hold`; single evidence transaction | Force both orders; compare evidence; run a second chat with marker text and assert it is absent; advance the clock and assert the buffer is empty | Walkthrough |
+| S1 | A joins from two tabs while B and C join; A retries after a lost acknowledgment | One active chat at most includes A. The older tab is superseded. The retry returns the existing chat | Relationship lock; `one_active_chat` index; join returns current state | Database test: barrier-started joins for A, A, B, C, repeated, asserting one pair. Control run without the lock must hit the index | `ChatTest.racingJoinsNeverPutAnyoneInTwoChats`, `theDatabaseRefusesASecondActiveChatEvenWithoutTheLock` |
+| S2 | A skips B and matches C; a delayed event arrives from A's old socket | Refused as stale. Nothing reaches C, and the new chat is unaffected | Socket registry (superseded sockets cannot send); `chatId` check; page ignores other chats | Socket test: capture an old `chat.send` and `chat.end`, send after the new match on old and new sockets, assert C receives nothing | `ChatTest.skippingMovesOnAndLateEventsTouchNobody` |
+| S3 | A blocks B while a match or acceptance is committing | Whichever takes the lock second sees the first. Final state never has both a block and an active chat, request, connection or message. After A sees "blocked", nothing arrives from B | Relationship lock; foreign key cascade; chat closing step before commit | Database test forcing **each** order with two held transactions, plus randomised rounds | `SafetyTest` and `ConnectionsTest.whicheverComesFirstABlockAlwaysWinsOver...` |
+| S4 | A changes name; then the owner of the list meets a sixth partner | B's entry for A keeps the old name. The oldest of six is evicted. Repeat partners do not use a second place | Snapshot columns; `recent` primary key; eviction in the end-chat transaction | Database test with six partners and one repeat | `ConnectionsTest.aRecentKeepsTheIdentityFromThatChat`, `aSixthPersonReplacesTheOldestAndARepeatMovesToTheTop` |
+| S5 | A connected message expires while cleanup is stopped; the user reconnects; later a backup is restored | Unreadable at expiry in list, live delivery and replay. After restore the table is empty; other expired rows are unreadable and purged before readiness | `expires_at` check on every read and send; unlogged table; startup purge | Test clock at the boundary with purge disabled; restore drill with marker rows | `ConnectionsTest.eachMessageExpiresByItselfEvenIfNothingCleansUp`; restore drill |
+| S6 | Report and end arrive together | Within the hold, both orders store the same last 20 messages. After the hold or a restart, only details without text. No other conversation is stored, and held text is gone after 5 min | Chat lock; `chat.report_hold`; single evidence transaction | Force both orders; compare evidence; run a second chat with marker text and assert it is absent; advance the clock and assert the buffer is empty | `SafetyTest.reportAndEndInEitherOrderKeepTheSameEvidence`, `aReportKeepsTheLastTwentyMessagesOfThatChatOnly` |
 
 ## 4. Requirement coverage
 

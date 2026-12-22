@@ -111,6 +111,33 @@
   font-weight: 600;
 }
 
+/* A phone held sideways: keep the words clear of the creature and the button on screen. */
+@media (min-width: 721px) and (max-height: 480px) {
+  .main > :first-child {
+    min-height: 0;
+  }
+  .top {
+    padding-top: 0.75rem;
+  }
+  .words {
+    padding-top: 0;
+    padding-bottom: 0.25rem;
+  }
+  .words h1 {
+    max-width: 44vw;
+    font-size: 1.9rem;
+  }
+  .words p {
+    max-width: 40vw;
+    margin-top: 0.4rem;
+    font-size: 1rem;
+  }
+  .me {
+    left: 54%;
+    width: 120px;
+  }
+}
+
 .problem:empty {
   display: none;
 }

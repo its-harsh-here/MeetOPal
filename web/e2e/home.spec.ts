@@ -57,6 +57,19 @@ for (const scheme of ["light", "dark"] as const) {
   }
 }
 
+test("on a phone held sideways, nothing covers the words and Start is in reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Start chatting" })).toBeInViewport({ ratio: 1 });
+  const creature = await page.locator("main svg[class*=me]").boundingBox();
+  for (const words of [page.getByRole("heading", { level: 1 }), page.getByText("One-to-one")]) {
+    const box = await words.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(creature?.x ?? 0);
+  }
+});
+
 test("reduced motion means nothing moves or fades", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

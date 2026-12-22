@@ -1,0 +1,10 @@
+{
+  // The web app as static files. The name and routes are given when deploying; see DEPLOYMENT.md.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "../../web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}

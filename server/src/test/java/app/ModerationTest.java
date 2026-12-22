@@ -45,6 +45,7 @@ class ModerationTest {
   @Autowired JdbcClient db;
   @Autowired TestClock clock;
   @Autowired People people;
+  @Autowired app.platform.Purge purge;
   private UUID reported;
   private UUID report;
 
@@ -130,6 +131,17 @@ class ModerationTest {
         .andExpect(jsonPath("$.lines").isEmpty());
     clock.advance(Params.REPORT_TTL.minus(Params.EVIDENCE_TTL));
     http.perform(ops(get("/ops/api/reports/" + report))).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void theAccessRecordIsKeptForItsFullTimeAndThenDeleted() throws Exception {
+    http.perform(ops(get("/ops/api/reports"))).andExpect(status().isOk());
+    clock.advance(Params.AUDIT_TTL.minusMillis(1));
+    purge.run();
+    assertThat(db.sql("select count(*) from report_audit").query(Integer.class).single()).isOne();
+    clock.advance(Duration.ofMillis(1));
+    purge.run();
+    assertThat(db.sql("select count(*) from report_audit").query(Integer.class).single()).isZero();
   }
 
   @Test

@@ -1,6 +1,6 @@
 # Deployment and Operations
 
-Status: design **approved by the owner on 2026-12-22**, including decisions O1–O9. Approval does not cover accounts, spending or deployment. **Nothing here has been provisioned or run on a real account.** Every procedure is marked *untested* until the plan step that proves it. Evidence labels are defined in `TECH_STACK.md`; named parameters in `ARCHITECTURE.md` section 3.
+Status: design **approved by the owner on 2026-12-22**, including decisions O1–O9. Approval does not cover accounts, spending or deployment. **Nothing here has been provisioned or run on a real account.** Section 10 separates what was rehearsed on a development machine from what still needs the real hosts. Evidence labels are defined in `TECH_STACK.md`; named parameters in `ARCHITECTURE.md` section 3.
 
 ## 1. Topology
 
@@ -90,9 +90,9 @@ No secret reaches the web bundle. Rotation: replace, redeploy, revoke the old on
 
 **Container.** Multi-stage build on Temurin 25. It extracts the jar, records an AOT cache in the final image with a no-database training profile, and runs as a non-root user with `-XX:MaxRAMPercentage=50 -XX:+UseSerialGC`. CI starts the image with `-XX:AOTMode=on`, which fails if the cache is unusable, because the JVM otherwise ignores it silently.
 
-**CI on every pull request**, as parallel jobs: server build with PostgreSQL tests; web lint, types, unit tests and build; browser journeys; image build and start; secret and dependency scan.
+**CI on every pull request**, as parallel jobs: server build with PostgreSQL tests; web lint, types, unit tests, build and dependency audit; browser journeys under the production content policy; image build, start with its AOT cache, and a restore drill.
 
-**Release** (*untested; plan steps 1.5 and 4.3*):
+**Release** (*on the real hosts: untested*). The automated deployment job is written once the accounts exist, because it cannot be tried without them. Until then these are manual steps:
 
 1. Merge to `main`. CI builds one image, tagged with the commit.
 2. Deploy to staging and run the browser journeys through the public hostname.
@@ -137,7 +137,7 @@ Fly keeps metrics but [does not send alerts](https://fly.io/docs/monitoring/metr
 
 **Operators.** Fly's database roles are [Schema Admin, Writer and Reader for the whole cluster](https://fly.io/docs/mpg/cluster-configuration), so a restricted moderator role is not possible at database level. Therefore moderators use only the ops page, and at most two named operators hold database access. That access is not recorded by our audit log.
 
-**Restore runbook** (*untested; plan step 4.3*):
+**Restore runbook** (*rehearsed locally with `deploy/drill/restore.sh`; untested on Fly*):
 
 1. Turn on the kill switch and stop the app.
 2. Restore to the latest safe moment, into a new cluster.
@@ -174,7 +174,7 @@ Sources: [Fly pricing](https://fly.io/docs/about/pricing/). Fly currently covers
 | Before a promoted launch, or outages cost trust | Warm standby app machine, with private load balancing that follows readiness | about $9 |
 | Over 15 database connections, 3 GB of data, or a need for vendor support | Database Basic plan: 1 GB, pooler, 24/7 response | about $34 more |
 | Over 1,500 sockets or 70% memory | 2 GB machine | about $7–9 |
-| CPU balance drains | Dedicated CPU, 2 GB | about $25–35 |
+| CPU balance drains. Expect it above roughly 130 messages a second sustained: the load check used 9% of a core at 200 a second, and a shared CPU sustains 6.25% | Dedicated CPU, 2 GB | about $25–35 |
 | One active instance is not enough | Message routing between instances; see below | Engineering time |
 
 **What a second active instance changes.** Today the instance holding the lease owns all sockets, and the database owns the queue. With two active instances, two matched people may be connected to different machines. Matching still works, because it is already a database transaction. Message relay, chat buffers, report holds, presence and rate limits do not, because they are in one process. Those need a shared channel and store, and the lease must become a lease per chat. We do not build this until a trigger above is met. The standby is **not** this: it holds no sockets until the active one stops.
@@ -191,3 +191,65 @@ Sources: [Fly pricing](https://fly.io/docs/about/pricing/). Fly currently covers
 | `UNLOGGED` tables on Fly Managed Postgres, including failover | Staging test, step 1.5; restore drill, step 4.3 |
 | Singapore price of the small machine | Read at provisioning |
 | Legal duties for the operator's country, including any log-keeping rule | Owner's legal advice, O9 |
+
+## 10. Rehearsed and not yet rehearsed
+
+Rehearsed on 2026-12-22 on a development machine, with the image from `deploy/Dockerfile` limited to 1 GB and 1 CPU.
+
+| Rehearsal | Result |
+| --- | --- |
+| Load: 1,000 sockets, 100 chats, 200 messages a second (`deploy/load/load.py`) | 4,000 of 4,000 delivered. Acknowledgment p95 1.2 ms on the local network. 508 MB, half the limit |
+| Server stopped and started during a chat | Conversation continued after 6.7 s, including a message written meanwhile |
+| Release command, then serving with migrations off | 4 migrations applied; ready after 3 s |
+| Serving on a database that was not migrated | Refuses to become ready |
+| Rollback to the previous version on the newer schema | Ready |
+| Point-in-time restore (`deploy/drill/restore.sh`, also in CI) | Serving after 5 s. Expiring messages absent, expired evidence purged before serving, sessions intact, and a block made after the restore point lost, as documented |
+| Static site upload | Dry run accepted |
+
+**Still needs the real hosts:** the tunnel and route rules, WebSockets through Cloudflare and its idle limit, real restart time on a shared CPU, `UNLOGGED` tables and failover on Fly Managed Postgres, the backup window, Access sign-in, metrics and alerts, and secret rotation.
+
+## 11. First deployment
+
+Needs the owner's approval for the accounts, the domain and the spending in section 8. Replace the names in capitals. They are chosen when deploying, because the product name may change.
+
+1. Create the private database in the chosen region, PostgreSQL 18, Developer plan, and note its **direct** connection address. Read the backup window in the dashboard and update `ARCHITECTURE.md` section 10.
+2. Create the application, without a public address, and set its secrets:
+
+```bash
+fly apps create APP
+```
+
+```bash
+fly secrets set -a APP DATABASE_URL='jdbc:postgresql://HOST:5432/DB?user=USER&password=PASSWORD' ALLOWED_ORIGINS='https://SITE' OPS_HOSTNAME='OPS_SITE' OPS_ISSUER='https://TEAM.cloudflareaccess.com' OPS_AUDIENCE='AUD_TAG'
+```
+
+```bash
+fly deploy . -a APP --config deploy/fly/app.toml --dockerfile deploy/Dockerfile --ha=false
+```
+
+3. In Cloudflare, create a tunnel with two public hostnames, `SITE` and `OPS_SITE`, both pointing to `http://APP.internal:8080`. Protect `OPS_SITE` with an Access application that allows only the named moderators. Then run the connector:
+
+```bash
+fly apps create TUNNEL_APP
+```
+
+```bash
+fly secrets set -a TUNNEL_APP TUNNEL_TOKEN='TOKEN'
+```
+
+```bash
+fly deploy . -a TUNNEL_APP --config deploy/fly/tunnel.toml --ha=false
+```
+
+4. Build and upload the web app, then add two routes without a Worker, `SITE/api/*` and `SITE/ws`:
+
+```bash
+npm --prefix web ci && npm --prefix web run build
+```
+
+```bash
+npx wrangler deploy --config deploy/cloudflare/wrangler.jsonc --name WEB_APP --route 'SITE/*'
+```
+
+5. Confirm there is no way around the edge: `fly ips list -a APP` must be empty.
+6. Work through "still needs the real hosts" above and record the results.
