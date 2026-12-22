@@ -99,6 +99,7 @@ The base Java package is `app`, which does not depend on the provisional product
 flowchart TD
   realtime --> matching
   realtime --> chat
+  realtime --> people
   matching --> chat
   matching --> connections
   chat --> people
@@ -396,7 +397,7 @@ Envelope: `{"type": "...", "data": {...}}`. Unknown types are ignored by the pag
 
 | From server | Data |
 | --- | --- |
-| `session.ready` | `protocol, serverTime, identity, state, chat?` |
+| `session.ready` | `protocol, serverTime, identity, state, since?, chat?` |
 | `queue.waiting` | `since` |
 | `queue.timed_out` | none |
 | `chat.matched` | `chatId, epoch, partner, startedAt` |

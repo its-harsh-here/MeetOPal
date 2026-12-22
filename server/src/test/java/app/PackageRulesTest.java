@@ -22,7 +22,7 @@ class PackageRulesTest {
           "connections", Set.of("chat", "people", "platform"),
           "matching", Set.of("chat", "connections", "people", "platform"),
           "safety", Set.of("chat", "connections", "people", "platform"),
-          "realtime", Set.of("matching", "chat", "platform"));
+          "realtime", Set.of("matching", "chat", "people", "platform"));
 
   private static final JavaClasses CLASSES =
       new ClassFileImporter()
