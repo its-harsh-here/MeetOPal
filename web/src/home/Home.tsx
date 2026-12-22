@@ -11,6 +11,7 @@ import { Footer } from "../ui/Footer";
 import ui from "../ui/ui.module.css";
 import styles from "./home.module.css";
 import { IdentityPicker } from "./IdentityPicker";
+import { Presence } from "./Presence";
 
 export function Home() {
   const { status, identity, choose, start, retry } = useSession();
@@ -90,6 +91,7 @@ export function Home() {
               </button>
             </div>
           </section>
+          <Presence />
           <div className={styles.problem} role="alert">
             {problem}
             {status === "unavailable" && !problem && (

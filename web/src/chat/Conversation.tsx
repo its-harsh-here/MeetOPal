@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Creature } from "../art/creatures";
+import { ReportDialog } from "../safety/ReportDialog";
 import { useLive } from "../state/LiveProvider";
 import type { Chat, Line } from "../state/live";
 import ui from "../ui/ui.module.css";
@@ -8,6 +9,21 @@ import { Composer } from "./Composer";
 import styles from "./chat.module.css";
 import { Messages } from "./Messages";
 import { useVisibleHeight } from "./useVisibleHeight";
+
+function Flag() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5.4 21.5C5 15 5.2 9 5 3M5 4.2c4-2 7 1.6 13.6-.2-1.4 2.6-1.6 5 .1 8.2-5.700 1.800-9.300-1.500-13.500.3"
+      />
+    </svg>
+  );
+}
 
 function secondsUntil(time: string) {
   return Math.max(0, Math.ceil((Date.parse(time) - Date.now()) / 1000));
@@ -57,6 +73,17 @@ export function Conversation({ chat }: { chat: Chat }) {
   const announcement = useAnnouncement(chat);
   const height = useVisibleHeight();
   const { partner } = chat;
+  const [reporting, setReporting] = useState(false);
+  const [hasText, setHasText] = useState(true);
+
+  // Words are held for a short time after the end. The dialog must not promise more.
+  const reportUntil = chat.ended?.reportUntil;
+  useEffect(() => {
+    if (!reportUntil) return;
+    const left = Date.parse(reportUntil) - Date.now();
+    const timer = setTimeout(() => setHasText(false), Math.max(0, left));
+    return () => clearTimeout(timer);
+  }, [reportUntil]);
 
   return (
     <div className={styles.conversation} style={{ height }}>
@@ -79,9 +106,19 @@ export function Conversation({ chat }: { chat: Chat }) {
             )}
           </p>
         </div>
+        <button
+          type="button"
+          className={`${ui.plain} ${styles.flag}`}
+          aria-label={`Report or block ${partner.name}`}
+          onClick={() => setReporting(true)}
+        >
+          <Flag />
+          <span>Report</span>
+        </button>
         {!chat.ended && (
-          <button type="button" className={ui.plain} onClick={client.end}>
-            End chat
+          <button type="button" className={ui.plain} aria-label="End chat" onClick={client.end}>
+            End
+            <span className={styles.wide}> chat</span>
           </button>
         )}
       </header>
@@ -107,6 +144,15 @@ export function Conversation({ chat }: { chat: Chat }) {
       <div className="visually-hidden" aria-live="polite">
         {announcement}
       </div>
+      {reporting && (
+        <ReportDialog
+          target={{ kind: "CHAT", id: chat.id }}
+          name={partner.name}
+          hasText={hasText}
+          onClose={() => setReporting(false)}
+          onDone={() => setReporting(false)}
+        />
+      )}
     </div>
   );
 }

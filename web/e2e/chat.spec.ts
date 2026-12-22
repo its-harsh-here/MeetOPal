@@ -31,6 +31,35 @@ test("skipping finds the next person and leaves the first behind", async ({ arri
   await expect(lines(c)).toHaveText(/second chat/);
 });
 
+test("reporting blocks, ends the chat and keeps them apart", async ({ meet }) => {
+  const [a, b] = await meet();
+  await say(b, "something awful");
+  await expect(lines(a)).toHaveCount(1);
+  await a.page.getByRole("button", { name: `Report or block ${b.name}` }).click();
+  const dialog = a.page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Report and block" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Choose what happened, or just block them.");
+  await dialog.getByRole("radio", { name: "Harassment, threats or hate" }).check();
+  expect((await new AxeBuilder({ page: a.page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Report and block" }).click();
+  await expect(dialog.getByRole("heading", { name: `You’ve blocked ${b.name}` })).toBeVisible();
+  await expect(b.page.getByText("This chat has ended")).toBeVisible();
+  await dialog.getByRole("button", { name: "OK" }).click();
+  for (const { page } of [a, b]) {
+    await page.getByRole("button", { name: "Find someone new" }).click();
+    await expect(page.getByRole("heading", { name: "Looking for someone…" })).toBeVisible();
+  }
+});
+
+test("someone can be blocked shortly after a chat has ended", async ({ meet }) => {
+  const [a, b] = await meet();
+  await b.page.getByRole("button", { name: "End chat" }).click();
+  await expect(a.page.getByText("This chat has ended")).toBeVisible();
+  await a.page.getByRole("button", { name: `Report or block ${b.name}` }).click();
+  await a.page.getByRole("button", { name: "Just block" }).click();
+  await expect(a.page.getByRole("heading", { name: `You’ve blocked ${b.name}` })).toBeVisible();
+});
+
 test("a refresh brings the conversation back", async ({ meet }) => {
   const [a, b] = await meet();
   await say(a, "one");

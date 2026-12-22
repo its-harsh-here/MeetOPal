@@ -25,3 +25,7 @@ app:
   secure-cookie: true
   trust-edge-headers: ${TRUST_EDGE_HEADERS:false}
   matching-paused: ${MATCHING_PAUSED:false}
+  ops:
+    hostname: ${OPS_HOSTNAME:}
+    issuer: ${OPS_ISSUER:}
+    audience: ${OPS_AUDIENCE:}

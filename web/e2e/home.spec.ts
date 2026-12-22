@@ -56,3 +56,16 @@ for (const scheme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("reduced motion means nothing moves or fades", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const moving = await page.evaluate(
+    () =>
+      [...document.querySelectorAll("*")].filter((element) => {
+        const style = getComputedStyle(element);
+        return style.animationName !== "none" || style.transitionProperty !== "none";
+      }).length,
+  );
+  expect(moving).toBe(0);
+});

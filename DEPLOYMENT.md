@@ -72,6 +72,7 @@ Configuration comes from environment variables with no defaults for secrets; the
 | --- | --- | --- |
 | `DATABASE_URL` (direct, JDBC form with user and password) | Fly secrets | App, migration |
 | `TUNNEL_TOKEN` | Fly secrets | `cloudflared` |
+| `OPS_HOSTNAME`, `OPS_ISSUER`, `OPS_AUDIENCE` (not secret) | Fly configuration | App; the moderator page is off without them |
 | `FLY_API_TOKEN`, scoped to one app | GitHub environment secret | CI |
 | `CLOUDFLARE_API_TOKEN`, scoped to one Worker | GitHub environment secret | CI |
 

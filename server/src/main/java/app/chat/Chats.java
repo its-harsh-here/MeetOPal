@@ -166,6 +166,44 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
     }
   }
 
+  /** The chat these two people are in right now, if any. */
+  public Optional<UUID> activeBetween(UUID a, UUID b) {
+    var pair = Pair.of(a, b);
+    return db.sql("select id from chat where low_id = ? and high_id = ? and ended_at is null")
+        .params(pair.low(), pair.high())
+        .query(UUID.class)
+        .optional();
+  }
+
+  /**
+   * One person's view of a chat that is going on or ended within the last hour. The words are
+   * included only while memory still holds them.
+   */
+  public Optional<Encounter> encounter(UUID person, UUID chatId) {
+    var chat = live.get(chatId);
+    var lines =
+        chat == null
+            ? List.<Encounter.Line>of()
+            : chat.evidence(clock.instant()).stream()
+                .map(l -> new Encounter.Line(l.sender(), l.text(), l.at()))
+                .toList();
+    record Seat(UUID person, Identity identity) {}
+    var seats =
+        db.sql("select principal_id, name, avatar from chat_member where chat_id = ?")
+            .param(chatId)
+            .query((row, n) ->
+                new Seat(
+                    row.getObject("principal_id", UUID.class),
+                    new Identity(row.getString("name"), row.getString("avatar"))))
+            .list();
+    var mine = seats.stream().filter(s -> s.person().equals(person)).findFirst();
+    var other = seats.stream().filter(s -> !s.person().equals(person)).findFirst();
+    if (mine.isEmpty() || other.isEmpty()) return Optional.empty();
+    return Optional.of(
+        new Encounter(
+            chatId, other.get().person(), mine.get().identity(), other.get().identity(), lines));
+  }
+
   /** Their tab closed or lost its connection. */
   public void detached(UUID person) {
     var now = clock.instant();

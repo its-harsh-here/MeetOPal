@@ -159,6 +159,7 @@ class ChatTest {
         .update();
     a.tab.send("queue.join", "{}");
     a.tab.await("queue.waiting");
+    clock.advance(MS); // Someone who joins in the same millisecond is not later.
     b.tab.send("queue.join", "{}");
     b.tab.await("queue.waiting");
     c.tab.send("queue.join", "{}");

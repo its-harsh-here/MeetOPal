@@ -30,8 +30,8 @@ export function Rules() {
       </ul>
       <h2>If someone breaks them</h2>
       <p>
-        Open the menu in a chat to report or block them. A report shares the last 20 messages of
-        that chat with our moderators, who can stop that person from chatting.
+        Press Report in a chat to report or block them. A report shares the last 20 messages of that
+        chat with our moderators, who can stop that person from chatting.
       </p>
       <p>
         If you or someone else is in danger, contact your local emergency services. We can’t find

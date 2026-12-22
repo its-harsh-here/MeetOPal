@@ -100,6 +100,11 @@
   gap: 0.6rem;
 }
 
+.presence {
+  grid-column: 1 / -1;
+  font: 700 1.2rem / 1.2 var(--font-display);
+}
+
 .problem {
   grid-column: 1 / -1;
   color: var(--warning-text);

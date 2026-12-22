@@ -34,6 +34,7 @@ const EXPLANATIONS: Record<string, string> = {
   not_available: "This isn’t available any more.",
   connection_limit: "One of you already has 20 connections. Remove one first.",
   suspended: "You can’t chat right now because of reports about this browser.",
+  not_found: "We no longer know who this was, so it can’t be done.",
   no_session: "Your session has ended. Start again from the home page.",
 };
 

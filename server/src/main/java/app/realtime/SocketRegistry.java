@@ -4,6 +4,9 @@ import app.platform.ClientPush;
 import app.platform.InstanceLease;
 import app.platform.Params;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,11 +29,16 @@ class SocketRegistry implements ClientPush, InstanceLease.Listener, SmartLifecyc
   private record Event(String type, Object data) {}
 
   private final Map<UUID, ClientSocket> live = new ConcurrentHashMap<>();
+  private static final Duration SETTLING = Duration.ofMinutes(2);
+
   private final JsonMapper json;
+  private final Clock clock;
+  private volatile Instant startedAt;
   private volatile boolean running;
 
-  SocketRegistry(JsonMapper json, MeterRegistry metrics) {
+  SocketRegistry(JsonMapper json, Clock clock, MeterRegistry metrics) {
     this.json = json;
+    this.clock = clock;
     metrics.gaugeMapSize("sockets.live", List.of(), live);
   }
 
@@ -92,7 +100,14 @@ class SocketRegistry implements ClientPush, InstanceLease.Listener, SmartLifecyc
   }
 
   @Override
-  public void leaseAcquired() {}
+  public void leaseAcquired() {
+    startedAt = clock.instant();
+  }
+
+  /** False just after a restart, while people are still reconnecting. */
+  boolean isSettled() {
+    return startedAt != null && !clock.instant().isBefore(startedAt.plus(SETTLING));
+  }
 
   @Override
   public void leaseLost() {

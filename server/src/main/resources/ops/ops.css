@@ -1,0 +1,36 @@
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 1.5rem;
+  background: #fff;
+  color: #173b32;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #929982;
+  text-align: left;
+}
+#report {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 3px solid #173b32;
+}
+li {
+  margin-bottom: 0.4rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.reported {
+  font-weight: 700;
+}
+button {
+  margin-right: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  font: inherit;
+}
