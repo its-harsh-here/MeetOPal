@@ -1,0 +1,8 @@
+# Local development and browser journeys. Never use in a hosted environment.
+spring.datasource:
+  url: jdbc:postgresql://localhost:5432/app
+  username: app
+  password: app
+app:
+  allowed-origins: http://localhost:5173
+  secure-cookie: false

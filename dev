@@ -5,6 +5,6 @@ cd "$(dirname "$0")"
 docker compose up -d --wait db
 [ -d web/node_modules ] || npm --prefix web ci
 trap 'kill 0; docker compose stop db' EXIT
-(cd server && ./mvnw -q spring-boot:run) &
+(cd server && ./mvnw -q spring-boot:run -Dspring-boot.run.profiles=local) &
 npm --prefix web run dev &
 wait

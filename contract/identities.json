@@ -1,0 +1,5 @@
+{
+  "adjectives": ["Amber", "Barefoot", "Brave", "Breezy", "Bumbling", "Cosmic", "Curious", "Dappled", "Dizzy", "Drowsy", "Dusty", "Fuzzy", "Gentle", "Giddy", "Golden", "Hidden", "Humming", "Jolly", "Lucky", "Merry", "Midnight", "Mossy", "Muddy", "Nimble", "Peckish", "Pocket", "Quiet", "Rambling", "Rusty", "Sleepy", "Speckled", "Starry", "Sunny", "Tangled", "Tiny", "Tumbling", "Velvet", "Wandering", "Whistling", "Zebra"],
+  "creatures": ["Acorn", "Badger", "Bat", "Bee", "Beetle", "Bramble", "Clover", "Cricket", "Dormouse", "Fern", "Finch", "Fox", "Frog", "Gecko", "Hare", "Hedgehog", "Heron", "Lynx", "Magpie", "Mole", "Moth", "Mushroom", "Newt", "Otter", "Owl", "Panda", "Pebble", "Pinecone", "Possum", "Robin", "Snail", "Sparrow", "Squirrel", "Thistle", "Toad", "Tortoise", "Vole", "Willow", "Wombat", "Wren"],
+  "avatars": ["bat", "bee", "beetle", "fern", "fox", "frog", "hedgehog", "moth", "mushroom", "newt", "owl", "snail"]
+}
