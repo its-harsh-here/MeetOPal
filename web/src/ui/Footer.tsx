@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useTheme } from "../state/theme";
 import styles from "./footer.module.css";
+import { SoundToggle } from "./SoundToggle";
 import ui from "./ui.module.css";
 
 export function Footer() {
@@ -12,6 +13,7 @@ export function Footer() {
       <button type="button" className={ui.link} onClick={toggle}>
         {theme === "dark" ? "Use light colours" : "Use dark colours"}
       </button>
+      <SoundToggle className={ui.link} />
     </footer>
   );
 }

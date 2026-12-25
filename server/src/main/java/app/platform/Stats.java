@@ -23,6 +23,8 @@ public class Stats {
     CHATS,
     /** Chats in which both people took turns at least six times. */
     CHATS_REAL,
+    /** Questions and rounds of games that people put on the table. */
+    GAMES,
     REQUESTS,
     CONNECTIONS,
     REPORTS

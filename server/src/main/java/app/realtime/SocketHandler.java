@@ -125,6 +125,21 @@ class SocketHandler extends TextWebSocketHandler {
         // Too many moves are dropped quietly: there is nothing to fix or to send again.
         if (limits.allow(Action.CHAT_MOVE, me)) chats.move(me, chatId, move);
       }
+      case ClientEvent.React(var chatId, var messageId, var reaction) -> {
+        if (limits.allow(Action.CHAT_REACTION, me)) chats.react(me, chatId, messageId, reaction);
+      }
+      case ClientEvent.Writing(var chatId) -> {
+        if (limits.allow(Action.CHAT_WRITING, me)) chats.writing(me, chatId);
+      }
+      case ClientEvent.StartTable(var chatId, var kind) -> {
+        if (limits.allow(Action.CHAT_TABLE, me)) chats.startTable(me, chatId, kind);
+      }
+      case ClientEvent.PlayTable(var chatId, var round, var choice) -> {
+        if (limits.allow(Action.CHAT_TABLE, me)) chats.playTable(me, chatId, round, choice);
+      }
+      case ClientEvent.ClearTable(var chatId) -> {
+        if (limits.allow(Action.CHAT_TABLE, me)) chats.clearTable(me, chatId);
+      }
       case ClientEvent.End(var chatId, var requeue) -> {
         chats.end(me, chatId, EndReason.LEFT);
         if (requeue) join(socket);

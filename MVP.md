@@ -187,7 +187,7 @@ Unless the product owner explicitly changes scope:
 -   Audio/video calls, image/file sharing and group chats.
 -   Large suites of games, icebreakers or engagement mechanics. (Amended
     by the owner on 2026-12-25: playful interaction is wanted. See
-    decision O10 in `ARCHITECTURE.md` for what that covers.)
+    decisions O10 and O12 in `ARCHITECTURE.md` for what that covers.)
 -   Blind-date mode or gender-based matching.
 -   Full social profiles, follower systems or public feeds.
 -   Permanent chat history or a full-featured messenger.

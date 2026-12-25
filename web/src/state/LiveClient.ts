@@ -1,4 +1,6 @@
 import type { Move } from "../play/moves";
+import type { Reaction } from "../play/reactions";
+import type { Game } from "../play/table";
 import {
   type ConnectionMessage,
   INITIAL,
@@ -10,6 +12,8 @@ import {
 
 const RESEND_AFTER = 10_000;
 const PONG_WITHIN = 5_000;
+/** The other page forgets a sign of writing after a little longer than this. */
+const WRITING_EVERY = 2_500;
 const SESSION_OVER = 4001;
 const OPENED_ELSEWHERE = 4009;
 
@@ -24,6 +28,7 @@ export class LiveClient {
   #attempts = 0;
   #reconnect: ReturnType<typeof setTimeout> | undefined;
   #pong: ReturnType<typeof setTimeout> | undefined;
+  #saidWriting = 0;
   #resends = new Map<string, ReturnType<typeof setTimeout>>();
   /** An end the server has not confirmed. It is sent again after a lost connection. */
   #leaving: { chatId: string; requeue: boolean } | undefined;
@@ -104,6 +109,7 @@ export class LiveClient {
 
   say = (text: string) => {
     const id = crypto.randomUUID();
+    this.#saidWriting = 0;
     this.#apply({ type: "local.say", id, text });
     this.#deliver(id);
   };
@@ -115,6 +121,32 @@ export class LiveClient {
     this.#apply({ type: "local.move", move });
     this.#send("chat.move", { chatId: chat.id, move });
   };
+
+  react = (id: string, reaction: Reaction | null) => {
+    const chat = this.#state.chat;
+    if (!chat || chat.ended || this.#state.link !== "open") return;
+    this.#apply({ type: "local.react", id, reaction });
+    this.#send("chat.react", { chatId: chat.id, messageId: id, reaction });
+  };
+
+  /** Call on every keystroke. Says so only now and then, and never what is being written. */
+  writing = () => {
+    const now = Date.now();
+    if (now - this.#saidWriting < WRITING_EVERY) return;
+    this.#saidWriting = now;
+    this.#inChat("chat.writing");
+  };
+
+  startGame = (kind: Game) => this.#inChat("table.start", { kind });
+
+  playGame = (round: number, choice: number) => this.#inChat("table.play", { round, choice });
+
+  clearTable = () => this.#inChat("table.clear");
+
+  #inChat(type: string, data: object = {}) {
+    const chat = this.#state.chat;
+    if (chat && !chat.ended) this.#send(type, { chatId: chat.id, ...data });
+  }
 
   retry = (id: string) => {
     this.#apply({ type: "local.retry", id });

@@ -168,7 +168,10 @@ gamified as possible". This loosens the restraint in sections 7 and 8:
 the waiting screen may be a small game, and the chat may carry a playful
 stage above the messages. Everything else stands, including the palette,
 the Jungle Grove direction, reduced motion and accessibility. Details
-and limits are decision O10 in `ARCHITECTURE.md`.
+and limits are decisions O10 and O12 in `ARCHITECTURE.md`.
+
+The words come first: whatever is on the table, the latest message and
+the message field stay visible, down to a 360 by 640 phone.
 
 ## 10. Non-negotiables
 

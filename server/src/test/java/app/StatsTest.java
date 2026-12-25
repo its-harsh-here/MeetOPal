@@ -35,6 +35,8 @@ class StatsTest extends Scenario {
     a.tab.say(small, "hi");
     a.tab.say(small, "anyone?");
     a.tab.await("chat.accepted");
+    a.tab.send("table.start", "{\"chatId\":\"%s\",\"kind\":\"TRIO\"}".formatted(small));
+    a.tab.await("chat.table");
     a.tab.end(small, false);
     b.tab.await("chat.ended");
 
@@ -57,6 +59,7 @@ class StatsTest extends Scenario {
         .containsExactlyInAnyOrderEntriesOf(
             Map.of(
                 Stat.PEOPLE_NEW, 1L,
+                Stat.GAMES, 1L,
                 Stat.SEARCHES, 5L,
                 Stat.SEARCHES_EMPTY, 1L,
                 Stat.CHATS, 2L,

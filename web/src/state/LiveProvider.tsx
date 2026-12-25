@@ -6,10 +6,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { keepPlant } from "../play/grove";
+import { foundIn } from "../play/discoveries";
+import { keepFound, keepPlant } from "../play/grove";
 import { KEEP_FROM, stageOf, turnsIn } from "../play/growth";
 import { LiveClient } from "./LiveClient";
 import { useSession } from "./session";
+import { useAttention } from "./useAttention";
 
 const Context = createContext<LiveClient | null>(null);
 
@@ -43,6 +45,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let before = client.snapshot().chat;
     const stop = client.subscribe(() => {
       const { chat } = client.snapshot();
+      if (chat && chat !== before) keepFound(foundIn(chat));
       const over = before && !before.ended && (chat?.id !== before.id || chat?.ended);
       if (before && over) {
         const stage = stageOf(turnsIn(before.lines));
@@ -54,6 +57,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       stop();
     };
   }, [client]);
+
+  useAttention(client);
 
   return <Context value={client}>{children}</Context>;
 }

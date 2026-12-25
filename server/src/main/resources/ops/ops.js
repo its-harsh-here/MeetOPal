@@ -96,6 +96,7 @@ async function showStats() {
     ["Found nobody", (n) => share(n("SEARCHES_EMPTY"), n("SEARCHES"))],
     ["Chats", (n) => n("CHATS")],
     ["Real chats", (n) => share(n("CHATS_REAL"), n("CHATS"))],
+    ["Questions and games", (n) => n("GAMES")],
     ["Connected, of real chats", (n) => share(n("CONNECTIONS"), n("CHATS_REAL"))],
     ["Reports per 100 chats", (n) => (n("CHATS") ? ((100 * n("REPORTS")) / n("CHATS")).toFixed(1) : "–")],
   ];

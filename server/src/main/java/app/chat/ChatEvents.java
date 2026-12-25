@@ -12,7 +12,23 @@ public final class ChatEvents {
 
   record Rejected(UUID chatId, UUID clientMessageId, String code) {}
 
-  record Message(UUID chatId, long seq, UUID messageId, boolean mine, String text, Instant at) {}
+  record Message(
+      UUID chatId,
+      long seq,
+      UUID messageId,
+      boolean mine,
+      String text,
+      Instant at,
+      Reaction myReaction,
+      Reaction theirReaction) {}
+
+  /** A null reaction means it was taken back. */
+  record Reacted(UUID chatId, UUID messageId, boolean mine, Reaction reaction) {}
+
+  record Writing(UUID chatId) {}
+
+  /** A null table means it was cleared. */
+  record OnTable(UUID chatId, Table.View table) {}
 
   record Partner(UUID chatId, String status, Instant deadline) {}
 

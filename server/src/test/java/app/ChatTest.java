@@ -264,6 +264,74 @@ class ChatTest extends Scenario {
   }
 
   @Test
+  void reactionsBelongToTheOthersMessagesAndSurviveARefresh() throws Exception {
+    var chat = match(a, b);
+    var id = a.tab.say(chat, "a joke");
+    b.tab.await("chat.message");
+    b.tab.send("chat.react", react(chat, id, "\"LAUGH\""));
+    assertThat(a.tab.await("chat.reaction").path("reaction").asString()).isEqualTo("LAUGH");
+    assertThat(b.tab.await("chat.reaction").path("mine").asBoolean()).isTrue();
+    a.tab.send("chat.react", react(chat, id, "\"HEART\"")); // Not to one's own message.
+    assertThat(a.tab.drainTypes()).isEmpty();
+    a.connect();
+    a.tab.resume(chat, "", 0);
+    assertThat(a.tab.await("chat.message").path("theirReaction").asString()).isEqualTo("LAUGH");
+    var epoch = epochOf(a);
+    a.tab.drain();
+    // This page has the message already, but may have missed the reaction.
+    a.tab.resume(chat, epoch, 1);
+    assertThat(a.tab.await("chat.reaction").path("reaction").asString()).isEqualTo("LAUGH");
+    b.tab.send("chat.react", react(chat, id, "null"));
+    assertThat(a.tab.await("chat.reaction").path("reaction").isNull()).isTrue();
+    b.tab.send("chat.react", react(chat, id, "\"rude words\""));
+    assertThat(b.tab.await("error").path("code").asString()).isEqualTo("invalid_request");
+  }
+
+  @Test
+  void theTableIsSharedButHiddenChoicesStayHidden() throws Exception {
+    var chat = match(a, b);
+    a.tab.send("table.start", "{\"chatId\":\"%s\",\"kind\":\"SNAP\"}".formatted(chat));
+    int round = a.tab.await("chat.table").path("table").path("round").asInt();
+    b.tab.await("chat.table");
+    a.tab.send("table.play", choice(chat, round, 0));
+    a.tab.await("chat.table");
+    var peek = b.tab.await("chat.table").path("table");
+    assertThat(peek.path("theyChose").asBoolean()).isTrue();
+    assertThat(peek.path("theirs").isNull()).as("b cannot see what a chose").isTrue();
+    b.tab.drop();
+    b.connect();
+    b.tab.resume(chat, "", 0);
+    assertThat(b.tab.await("chat.table").path("table").path("round").asInt())
+        .as("the game survives a refresh")
+        .isEqualTo(round);
+    b.tab.send("table.play", choice(chat, round, 1));
+    assertThat(b.tab.await("chat.table").path("table").path("result").asInt()).isEqualTo(-1);
+    b.tab.send("table.play", choice(chat, round, 1));
+    assertThat(b.tab.await("chat.table").path("table").path("theirWins").asInt()).isEqualTo(1);
+    c.tab.send("table.play", choice(chat, round, 1));
+    assertThat(c.tab.await("error").path("code").asString()).isEqualTo("stale_chat");
+    a.tab.send("table.clear", "{\"chatId\":\"%s\"}".formatted(chat));
+    assertThat(b.tab.await("chat.table").path("table").isNull()).isTrue();
+  }
+
+  @Test
+  void writingIsOnlyAHintToTheOtherPerson() throws Exception {
+    var chat = match(a, b);
+    a.tab.send("chat.writing", "{\"chatId\":\"%s\"}".formatted(chat));
+    b.tab.await("chat.writing");
+    assertThat(a.tab.drainTypes()).isEmpty();
+  }
+
+  private static String react(String chat, UUID message, String reaction) {
+    return "{\"chatId\":\"%s\",\"messageId\":\"%s\",\"reaction\":%s}"
+        .formatted(chat, message, reaction);
+  }
+
+  private static String choice(String chat, int round, int choice) {
+    return "{\"chatId\":\"%s\",\"round\":%d,\"choice\":%d}".formatted(chat, round, choice);
+  }
+
+  @Test
   void floodingIsRefusedAndRecovers() throws Exception {
     var chat = match(a, b);
     for (int i = 0; i < 8; i++) a.tab.say(chat, "fast");

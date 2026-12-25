@@ -19,6 +19,9 @@ public class RateLimiter {
     JOIN(10, Duration.ofSeconds(6)),
     STRANGER_MESSAGE(8, Duration.ofSeconds(1)),
     CHAT_MOVE(6, Duration.ofMillis(1_500)),
+    CHAT_REACTION(10, Duration.ofSeconds(1)),
+    CHAT_WRITING(6, Duration.ofSeconds(2)),
+    CHAT_TABLE(12, Duration.ofMillis(700)),
     CONNECTED_MESSAGE(8, Duration.ofSeconds(1)),
     CONNECTION_REQUEST(10, Duration.ofMinutes(144)),
     REPORT(5, Duration.ofMinutes(12));

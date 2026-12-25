@@ -5,6 +5,8 @@ import { useReducedMotion } from "../play/useReducedMotion";
 import { ApiError, explain } from "../state/api";
 import { useLive } from "../state/LiveProvider";
 import { useSession } from "../state/session";
+import { Invite } from "../ui/Invite";
+import { SoundToggle } from "../ui/SoundToggle";
 import ui from "../ui/ui.module.css";
 import styles from "./chat.module.css";
 import { Scene } from "./Scene";
@@ -82,6 +84,7 @@ export function Waiting() {
           <button type="button" className={ui.plain} onClick={home}>
             Go home
           </button>
+          <Invite />
         </div>
       </Scene>
     );
@@ -116,6 +119,7 @@ export function Waiting() {
         <button type="button" className={ui.plain} onClick={home}>
           Stop looking
         </button>
+        <SoundToggle className={ui.plain} />
       </div>
     </Scene>
   );
