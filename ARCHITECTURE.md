@@ -351,6 +351,7 @@ create index message_order on connection_message(connection_id, id);
 | Principal, connections, blocks | Table | 30 days idle, 180 absolute | `people` purge | +10 days | Clock test |
 | Ended chat record (who, when; no text) | Table | 1 h | `chat` purge | +10 days | Clock test |
 | IP addresses | App memory (rate limits) | 1 h | Cache expiry | Never there | Code review; log scan |
+| Daily totals (no link to anyone) | Table | Kept | Kept | Kept | `StatsTest` |
 | Application logs, metrics | Fly, Grafana | Provider retention | Provider | n/a | Automated log scan |
 
 PostgreSQL marks deleted rows and reuses the space later, so bytes can remain inside live database files until vacuum. `connection_message` and `report_evidence` use aggressive autovacuum settings. We do not claim forensic erasure. Cloudflare and Fly process connection metadata, including IP addresses, under their own policies.
@@ -496,7 +497,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 
 ## 14. Owner decisions
 
-**O1 to O9 were approved on 2026-12-22. O10 follows the owner's request of 2026-12-25.** Changing one needs a new owner decision, recorded here.
+**O1 to O9 were approved on 2026-12-22. O10 and O11 follow the owner's request of 2026-12-25.** Changing one needs a new owner decision, recorded here.
 
 | # | Decision | Recommendation | Impact on people | If you choose differently |
 | --- | --- | --- | --- | --- |
@@ -510,3 +511,4 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 | O8 | Moderation | You name at least two moderators who check daily; three reporters pause matching for 24 h | Reports are actually read | Without named people, do not launch publicly |
 | O9 | Audience rules | A visible "18 or over" line and short rules at Start, with no verification; legal advice before public launch | One sentence of friction | Allowing minors changes the legal and safety design |
 | O10 | Play (2026-12-25) | Poke-able creatures, hide-and-seek, a firefly game while waiting, six creature moves in chat, a plant that grows by taking turns, and a collection kept in the browser | A reason to stay while waiting and a nudge towards real conversation | Without it, waiting is an empty screen. **Deliberately left out:** streaks, leaderboards, and rewards for the number of chats or messages, because they pay people to skip, spam and compare |
+| O11 | A free trial first (2026-12-25) | Render's free plan, one container, one shared moderator password, invited people only | Real use before any spending. The first visitor after a quiet spell waits about a minute | Paid hosting from the start costs about $16 a month and removes the waiting |

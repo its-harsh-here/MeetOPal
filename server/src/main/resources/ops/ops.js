@@ -8,8 +8,8 @@ function make(tag, text, props = {}) {
   return element;
 }
 
-async function call(path, options) {
-  const response = await fetch(`/ops/api/reports${path}`, options);
+async function call(path, options, what = "reports") {
+  const response = await fetch(`/ops/api/${what}${path}`, options);
   if (!response.ok) throw new Error(`The server answered ${response.status}.`);
   return response.status === 204 ? undefined : response.json();
 }
@@ -72,7 +72,7 @@ async function showReport(id) {
     });
   $("report").replaceChildren(
     make("h2", `${report.reportedName}, reported for ${report.category.toLowerCase()}`),
-    make("p", `Received ${when(report.createdAt)}. Reported by ${report.openReporters} people in the last day.`),
+    make("p", `Received ${when(report.createdAt)}. People reporting them in the last day: ${report.openReporters}.`),
     make("p", report.suspendedUntil ? `Paused until ${when(report.suspendedUntil)}.` : "Not paused."),
     make("p", report.note ? `Reporter's note: ${report.note}` : "No note."),
     report.lines.length ? list : make("p", "The messages were no longer available."),
@@ -84,4 +84,36 @@ async function showReport(id) {
   $("report").scrollIntoView();
 }
 
-attempt(showList);
+const share = (part, whole) => (whole ? `${Math.round((100 * part) / whole)}%` : "–");
+
+async function showStats() {
+  const days = await call("", undefined, "stats");
+  const sum = (name) => days.reduce((total, { counts }) => total + (counts[name] ?? 0), 0);
+  const columns = [
+    ["New people", (n) => n("PEOPLE_NEW")],
+    ["Came back", (n) => n("PEOPLE_RETURNED")],
+    ["Searches", (n) => n("SEARCHES")],
+    ["Found nobody", (n) => share(n("SEARCHES_EMPTY"), n("SEARCHES"))],
+    ["Chats", (n) => n("CHATS")],
+    ["Real chats", (n) => share(n("CHATS_REAL"), n("CHATS"))],
+    ["Connected, of real chats", (n) => share(n("CONNECTIONS"), n("CHATS_REAL"))],
+    ["Reports per 100 chats", (n) => (n("CHATS") ? ((100 * n("REPORTS")) / n("CHATS")).toFixed(1) : "–")],
+  ];
+  const table = make("table");
+  const head = table.createTHead().insertRow();
+  for (const [title] of [["Day"], ...columns]) head.append(make("th", title, { scope: "col" }));
+  const body = table.createTBody();
+  const row = (title, n) => {
+    const cells = [make("th", title, { scope: "row" })];
+    for (const [, value] of columns) cells.push(make("td", String(value(n))));
+    body.insertRow().append(...cells);
+  };
+  row("Last 30 days", sum);
+  for (const { day, counts } of days) row(day, (name) => counts[name] ?? 0);
+  $("stats").replaceChildren(
+    days.length ? table : make("p", "Nothing has happened yet."),
+    make("p", "A real chat is one where both people took turns at least six times."),
+  );
+}
+
+attempt(showList).then(() => attempt(showStats));

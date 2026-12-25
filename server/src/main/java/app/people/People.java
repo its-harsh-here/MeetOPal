@@ -5,12 +5,16 @@ import app.platform.Params;
 import app.platform.Purge;
 import app.platform.RelationshipLock;
 import app.platform.Sql;
+import app.platform.Stats;
+import app.platform.Stats.Stat;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +54,7 @@ public class People implements Purge.Job {
   private final IdentityCatalog catalog;
   private final ObjectProvider<Activity> activity;
   private final ObjectProvider<RemovalListener> removalListeners;
+  private final Stats stats;
   private final SecureRandom random = new SecureRandom();
 
   People(
@@ -58,7 +63,9 @@ public class People implements Purge.Job {
       RelationshipLock lock,
       IdentityCatalog catalog,
       ObjectProvider<Activity> activity,
-      ObjectProvider<RemovalListener> removalListeners) {
+      ObjectProvider<RemovalListener> removalListeners,
+      Stats stats) {
+    this.stats = stats;
     this.db = db;
     this.clock = clock;
     this.lock = lock;
@@ -90,6 +97,7 @@ public class People implements Purge.Job {
             .param("absolute", Sql.at(now.plus(Params.SESSION_ABSOLUTE)))
             .query(PERSON)
             .single();
+    stats.count(Stat.PEOPLE_NEW);
     return new NewSession(token, person);
   }
 
@@ -113,16 +121,24 @@ public class People implements Purge.Job {
 
   public void renew(UUID person) {
     var now = clock.instant();
-    db.sql(
-            """
-            update principal set idle_expires_at = :idle
-            where id = :id and idle_expires_at > :now and idle_expires_at < :stale
-            """)
-        .param("id", person)
-        .param("now", Sql.at(now))
-        .param("idle", Sql.at(now.plus(Params.SESSION_IDLE)))
-        .param("stale", Sql.at(now.plus(Params.SESSION_IDLE).minus(RENEW_AFTER)))
-        .update();
+    var before =
+        db.sql(
+                """
+                update principal set idle_expires_at = :idle
+                where id = :id and idle_expires_at > :now and idle_expires_at < :stale
+                returning old.idle_expires_at as before
+                """)
+            .param("id", person)
+            .param("now", Sql.at(now))
+            .param("idle", Sql.at(now.plus(Params.SESSION_IDLE)))
+            .param("stale", Sql.at(now.plus(Params.SESSION_IDLE).minus(RENEW_AFTER)))
+            .query((row, n) -> Sql.instant(row, "before"))
+            .optional();
+    // The old limit tells when they were last here.
+    before
+        .map(limit -> LocalDate.ofInstant(limit.minus(Params.SESSION_IDLE), ZoneOffset.UTC))
+        .filter(lastDay -> lastDay.isBefore(stats.today()))
+        .ifPresent(lastDay -> stats.count(Stat.PEOPLE_RETURNED));
   }
 
   public Optional<Person> find(UUID person) {

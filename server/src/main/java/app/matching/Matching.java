@@ -10,6 +10,8 @@ import app.platform.InstanceLease;
 import app.platform.Params;
 import app.platform.RelationshipLock;
 import app.platform.Sql;
+import app.platform.Stats;
+import app.platform.Stats.Stat;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -47,6 +49,7 @@ public class Matching implements Activity, InstanceLease.Listener {
   private final Clock clock;
   private final AppProperties properties;
   private final MeterRegistry metrics;
+  private final Stats stats;
 
   Matching(
       JdbcClient db,
@@ -57,7 +60,9 @@ public class Matching implements Activity, InstanceLease.Listener {
       ClientPush push,
       Clock clock,
       AppProperties properties,
-      MeterRegistry metrics) {
+      MeterRegistry metrics,
+      Stats stats) {
+    this.stats = stats;
     this.db = db;
     this.lock = lock;
     this.lease = lease;
@@ -93,6 +98,8 @@ public class Matching implements Activity, InstanceLease.Listener {
       throw new ApiException(HttpStatus.FORBIDDEN, "suspended");
     }
     if (chats.activeChatOf(person).isPresent()) return new Outcome.AlreadyChatting();
+    // Joining again while already waiting is not another search.
+    if (waitingSince(person).isEmpty()) stats.count(Stat.SEARCHES);
     var matched = pair(person);
     if (matched.isPresent()) return new Outcome.Matched(matched.get());
     var now = clock.instant();
@@ -184,7 +191,10 @@ public class Matching implements Activity, InstanceLease.Listener {
     var timedOut =
         lock.locked(() -> {
           var late = waiting().stream().filter(e -> !e.since().isAfter(deadline)).toList();
-          late.forEach(e -> remove(e.person()));
+          for (var entry : late) {
+            remove(entry.person());
+            stats.count(Stat.SEARCHES_EMPTY);
+          }
           return late;
         });
     timedOut.forEach(e -> push.send(e.person(), "queue.timed_out"));

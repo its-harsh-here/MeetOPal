@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -40,7 +41,14 @@ class SessionFilter extends OncePerRequestFilter {
       return;
     }
     var cookie = WebUtils.getCookie(request, properties.cookieName());
-    var person = cookie == null ? null : people.authenticate(cookie.getValue()).orElse(null);
+    Person person;
+    try {
+      person = cookie == null ? null : people.authenticate(cookie.getValue()).orElse(null);
+    } catch (DataAccessException e) {
+      // Too many people at once for the database. The page tries again by itself.
+      ApiErrors.write(response, HttpStatus.SERVICE_UNAVAILABLE, "try_again");
+      return;
+    }
     if (person != null) {
       if (!limits.allow(Action.API, person.id())) {
         ApiErrors.write(response, HttpStatus.TOO_MANY_REQUESTS, "slow_down");

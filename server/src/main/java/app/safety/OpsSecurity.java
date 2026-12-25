@@ -37,6 +37,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Configuration
 @ConditionalOnExpression("!'${app.ops.hostname:}'.isBlank()")
 class OpsSecurity {
+  static final String CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+
+  /**
+   * @param email the sign-in address, or the typed name in a trial
+   */
   record Moderator(String email) {}
 
   @Bean
@@ -61,10 +66,7 @@ class OpsSecurity {
         .requestCache(cache -> cache.disable())
         .logout(logout -> logout.disable())
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .headers(headers ->
-            headers.contentSecurityPolicy(policy ->
-                policy.policyDirectives(
-                    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'")))
+        .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(CSP)))
         .addFilterBefore(new TokenFilter(tokens.getObject()), AuthorizationFilter.class)
         .exceptionHandling(e ->
             e.authenticationEntryPoint((request, response, failure) ->

@@ -7,6 +7,8 @@ import app.people.People;
 import app.platform.Params;
 import app.platform.Purge;
 import app.platform.Sql;
+import app.platform.Stats;
+import app.platform.Stats.Stat;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -42,6 +44,7 @@ class Reports implements Purge.Job {
   private final Chats chats;
   private final Clock clock;
   private final MeterRegistry metrics;
+  private final Stats stats;
   private final AtomicLong open = new AtomicLong();
   private final AtomicLong oldestHours = new AtomicLong();
 
@@ -51,7 +54,9 @@ class Reports implements Purge.Job {
       People people,
       Chats chats,
       Clock clock,
-      MeterRegistry metrics) {
+      MeterRegistry metrics,
+      Stats stats) {
+    this.stats = stats;
     this.db = db;
     this.transactions = new TransactionTemplate(transactions);
     this.people = people;
@@ -122,6 +127,7 @@ class Reports implements Purge.Job {
               Sql.at(now.plus(Params.EVIDENCE_TTL)))
           .update();
     }
+    stats.count(Stat.REPORTS);
     metrics.counter("reports.received", "category", category.name()).increment();
     return openReporters(encounter.partner(), now) >= PAUSE_AT
         && people.find(encounter.partner()).filter(p -> !p.suspendedAt(now)).isPresent();

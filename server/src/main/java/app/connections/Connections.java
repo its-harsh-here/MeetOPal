@@ -12,6 +12,8 @@ import app.platform.Params;
 import app.platform.Purge;
 import app.platform.RelationshipLock;
 import app.platform.Sql;
+import app.platform.Stats;
+import app.platform.Stats.Stat;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -68,6 +70,7 @@ public class Connections implements Purge.Job {
   private final Blocks blocks;
   private final ClientPush push;
   private final Clock clock;
+  private final Stats stats;
 
   Connections(
       JdbcClient db,
@@ -76,7 +79,9 @@ public class Connections implements Purge.Job {
       People people,
       Blocks blocks,
       ClientPush push,
-      Clock clock) {
+      Clock clock,
+      Stats stats) {
+    this.stats = stats;
     this.db = db;
     this.lock = lock;
     this.recents = recents;
@@ -135,6 +140,7 @@ public class Connections implements Purge.Job {
             Sql.at(now.plus(Params.REQUEST_TTL)))
         .update();
     recents.markRequested(me, recent.encounterId());
+    stats.count(Stat.REQUESTS);
   }
 
   void accept(UUID me, UUID requestId) {
@@ -185,6 +191,7 @@ public class Connections implements Purge.Job {
     db.sql("delete from connection_request where low_id = ? and high_id = ?")
         .params(pair.low(), pair.high())
         .update();
+    stats.count(Stat.CONNECTIONS);
   }
 
   /** Requests waiting for this person's answer, oldest first. */

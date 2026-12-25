@@ -1,0 +1,22 @@
+# A free trial where one container on one public address does everything. Not for production: see
+# DEPLOYMENT.md section 12.
+spring.datasource:
+  url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+  username: ${DB_USER}
+  password: ${DB_PASSWORD}
+  hikari:
+    maximum-pool-size: 5
+    # A free server is slow. Waiting a little is better than refusing.
+    connection-timeout: 10000
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/javascript,image/svg+xml,application/json
+management:
+  # The host gives us one port, so only the bare health answer may be public. No metrics here.
+  server.port: ${PORT:8080}
+  endpoints.web.exposure.include: health
+app:
+  web-root: ${WEB_ROOT:/app/web}
+  allowed-origins: ${RENDER_EXTERNAL_URL}
