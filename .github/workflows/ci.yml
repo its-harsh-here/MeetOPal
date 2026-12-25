@@ -13,9 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: deploy/pull.sh postgres:18-alpine
       - run: ./mvnw -B verify
         working-directory: server
   web:
@@ -23,8 +24,8 @@ jobs:
     timeout-minutes: 10
     defaults: { run: { working-directory: web } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run lint
@@ -34,18 +35,14 @@ jobs:
   journeys:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      db:
-        image: public.ecr.aws/docker/library/postgres:18-alpine
-        env: { POSTGRES_DB: app, POSTGRES_USER: app, POSTGRES_PASSWORD: app }
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U app" --health-interval 2s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25, cache: maven }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Start the database
+        run: deploy/pull.sh postgres:18-alpine && docker compose up -d --wait db
       - run: ./mvnw -B -q -DskipTests package
         working-directory: server
       - run: npm ci && npm run build && npx playwright install --with-deps chromium
@@ -56,12 +53,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - run: deploy/pull.sh postgres:18-alpine node:24-alpine eclipse-temurin:25-jdk eclipse-temurin:25-jre
       - run: docker build -f deploy/Dockerfile -t chat-app .
       - name: Start the image and require its startup cache
         run: |
           docker network create t
-          docker run -d --name db --network t -e POSTGRES_DB=app -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app public.ecr.aws/docker/library/postgres:18-alpine
+          docker run -d --name db --network t -e POSTGRES_DB=app -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app postgres:18-alpine
           until docker exec db pg_isready -h 127.0.0.1 -U app; do sleep 1; done
           docker run -d --name app --network t --memory 1g -p 8081:8081 -e ALLOWED_ORIGINS=https://example.test -e 'DATABASE_URL=jdbc:postgresql://db:5432/app?user=app&password=app' chat-app \
             java -XX:AOTCache=app.aot -XX:AOTMode=on -jar app.jar

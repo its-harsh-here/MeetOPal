@@ -11,7 +11,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /** Starts the whole application against a real PostgreSQL 18. */
 @Target(ElementType.TYPE)
@@ -38,9 +37,7 @@ public @interface DatabaseTest {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-      return new PostgreSQLContainer(
-          DockerImageName.parse("public.ecr.aws/docker/library/postgres:18-alpine")
-              .asCompatibleSubstituteFor("postgres"));
+      return new PostgreSQLContainer("postgres:18-alpine");
     }
   }
 }

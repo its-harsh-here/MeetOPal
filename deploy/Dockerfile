@@ -1,5 +1,7 @@
 # Build from the repository root: docker build -f deploy/Dockerfile .
-FROM public.ecr.aws/docker/library/node:24-alpine AS web
+# If the registry refuses with "too many requests", build with IMAGES=mirror.gcr.io/library instead.
+ARG IMAGES=docker.io/library
+FROM ${IMAGES}/node:24-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts
@@ -7,7 +9,7 @@ COPY contract /src/contract
 COPY web ./
 RUN npm run build
 
-FROM public.ecr.aws/docker/library/eclipse-temurin:25-jdk AS build
+FROM ${IMAGES}/eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY server/.mvn server/.mvn
 COPY server/mvnw server/pom.xml server/
@@ -17,7 +19,7 @@ COPY server/src server/src
 RUN cd server && ./mvnw -q -B -DskipTests -Dspotless.check.skip package \
     && java -Djarmode=tools -jar target/app.jar extract --destination /out
 
-FROM public.ecr.aws/docker/library/eclipse-temurin:25-jre
+FROM ${IMAGES}/eclipse-temurin:25-jre
 RUN useradd --system --no-create-home app
 WORKDIR /app
 COPY --from=build /out .
