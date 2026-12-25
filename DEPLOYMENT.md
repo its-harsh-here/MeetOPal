@@ -266,7 +266,9 @@ For finding out whether people like the product, before paying for anything. It 
 4. Open the address Render shows, ending in `onrender.com`. Open it again in another browser and chat with yourself.
 5. Under the service's **Environment** page, copy `OPS_PASSWORD`. Your moderator page is the same address with `/ops`. Use your own name and that password. Share the password only with moderators.
 
-Every merge to `main` that passes its checks is then published by itself. The region is Singapore. To change it, edit both `region` lines in `render.yaml` **before** step 2, because it is fixed afterwards.
+If the build stops with "too many requests" or "limit exceeded", a public image registry is busy. Add an environment variable `IMAGES` with the value `mirror.gcr.io/library` and deploy again.
+
+Every merge to `main` that passes its checks is then published by itself. The region is Singapore, confirmed by the owner on 2026-12-25. It is fixed once step 3 is done.
 
 ### What free leaves out
 

@@ -4,7 +4,7 @@
 set -Eeuo pipefail
 trap 'echo "the drill failed at line $LINENO: $BASH_COMMAND"' ERR
 image=$1
-pg=public.ecr.aws/docker/library/postgres:18-alpine
+pg=postgres:18-alpine
 origin=https://example.test
 work=$(mktemp -d)
 clean() {
