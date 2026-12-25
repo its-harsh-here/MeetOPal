@@ -253,3 +253,56 @@ npx wrangler deploy --config deploy/cloudflare/wrangler.jsonc --name WEB_APP --r
 
 5. Confirm there is no way around the edge: `fly ips list -a APP` must be empty.
 6. Work through "still needs the real hosts" above and record the results.
+
+## 12. Free trial
+
+For finding out whether people like the product, before paying for anything. It uses the real application, but not the production topology above. Facts are from [Render's free plan](https://render.com/docs/free) (checked 2026-12-25). Everything under "Rehearsed" ran on a development machine with the same limits. **Nothing has run on Render yet.**
+
+### Start it (about ten minutes, once)
+
+1. Sign up at [render.com](https://dashboard.render.com/register) with the GitHub account that can see this repository. Stay on the free Hobby workspace.
+2. In the dashboard choose **New**, then **Blueprint**, and pick this repository. Render reads `render.yaml`.
+3. **Check that both items say Free**, then apply. The first build takes several minutes.
+4. Open the address Render shows, ending in `onrender.com`. Open it again in another browser and chat with yourself.
+5. Under the service's **Environment** page, copy `OPS_PASSWORD`. Your moderator page is the same address with `/ops`. Use your own name and that password. Share the password only with moderators.
+
+Every merge to `main` that passes its checks is then published by itself. The region is Singapore. To change it, edit both `region` lines in `render.yaml` **before** step 2, because it is fixed afterwards.
+
+### What free leaves out
+
+| Limit | What people notice | What to do |
+| --- | --- | --- |
+| Sleeps after 15 quiet minutes | The first visitor waits about a minute (49 s when rehearsed) | Open the page yourself just before a test session |
+| The database is deleted after 30 days (plus 14 days of grace) | Everyone is a new person again | Finish the trial within 30 days, or move to a paid plan |
+| No backups | A failure loses connections and blocks | Accept for a trial |
+| A tenth of a processor | Fine for about 60 people at once; slow if many press Start in the same second | Invite groups, not crowds |
+| One shared moderator password | The audit record shows the name each person typed | Two trusted moderators only |
+| No alerts | Nobody is told about a report | Look at `/ops` during and after every session |
+
+Without a payment method, Render suspends free services that pass their limits instead of charging. So do not add a card.
+
+### Rehearsed with the free plan's limits
+
+0.1 CPU and 512 MB for the server, 0.1 CPU and 256 MB for the database: awake after 49 s; 60 people connected and 20 busy chats with 800 of 800 messages delivered; 154 MB of memory; acknowledgment p95 89 ms; a new version took over 0.8 s after the old one stopped.
+
+### Run the test
+
+An always-open room with few visitors is empty most of the time, so a quiet trial proves nothing about the product. Invite people for **the same hour**: at one arrival a minute, 95% find someone within three minutes (`ARCHITECTURE.md` section 6).
+
+Before inviting anyone: two moderators ready, every participant 18 or over, and the link shared only with people you invite.
+
+### Decide
+
+Look at "How it is going" on the moderator page after at least 50 people and 100 chats. These lines are judgment calls made before the test, not industry figures. Change them now if you disagree, not afterwards.
+
+| Question | Number | Promising | Stop and rethink |
+| --- | --- | --- | --- |
+| Do people find someone during a session? | Found nobody | under 15% | over 40% |
+| Do they actually talk? | Real chats | over 40% | under 20% |
+| Do they come back unasked? | Came back, as a share of new people in the first week | over 25% | under 10% |
+| Does it lead anywhere? | Connected, of real chats | over 10% | under 3% |
+| Is it safe enough? | Reports per 100 chats | under 2 | over 5 |
+
+Coming back matters most: novelty can produce good first chats, but not a second visit. Also ask five participants what they would miss if it disappeared.
+
+If it is promising, sections 8 and 11 describe the paid setup. The trial's data is not carried over.

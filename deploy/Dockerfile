@@ -1,4 +1,12 @@
 # Build from the repository root: docker build -f deploy/Dockerfile .
+FROM public.ecr.aws/docker/library/node:24-alpine AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY contract /src/contract
+COPY web ./
+RUN npm run build
+
 FROM public.ecr.aws/docker/library/eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY server/.mvn server/.mvn
@@ -13,6 +21,8 @@ FROM public.ecr.aws/docker/library/eclipse-temurin:25-jre
 RUN useradd --system --no-create-home app
 WORKDIR /app
 COPY --from=build /out .
+# Used only where this server also serves the pages (WEB_ROOT). Elsewhere the edge has its own copy.
+COPY --from=web /src/web/dist web
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:+UseSerialGC"
 # Training run for the ahead-of-time cache. It starts the application without a database.
 RUN SPRING_PROFILES_ACTIVE=train java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar app.jar \

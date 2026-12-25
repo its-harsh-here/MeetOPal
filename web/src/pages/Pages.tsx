@@ -83,10 +83,15 @@ export function Privacy() {
         Plants, creatures you’ve met and your best score are saved only in this browser. They hold
         no names, times or messages, and you can clear them from the home page.
       </p>
+      <h2>Daily totals</h2>
+      <p>
+        We count how many people, chats and reports there were each day. The totals say nothing
+        about anyone in particular.
+      </p>
       <h2>Your internet address</h2>
       <p>
         We use it for up to an hour, in memory, to stop abuse, and don’t store it. The companies
-        that carry our traffic, Cloudflare and Fly.io, process it under their own policies.
+        that host our servers and carry our traffic process it under their own policies.
       </p>
     </Page>
   );

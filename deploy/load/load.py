@@ -1,6 +1,6 @@
 """Load check: many open sockets, some of them chatting. Never point it at production.
 
-Usage: python3 load.py http://localhost:8080 https://example.test [sockets] [chats] [seconds]
+Usage: python3 load.py http://localhost:8080 https://example.test [sockets] [chats] [seconds] [at once]
 The server must run with TRUST_EDGE_HEADERS=true, so that the made-up addresses below are used.
 Needs: pip install websockets
 """
@@ -15,7 +15,9 @@ import uuid
 import websockets
 
 base, origin = sys.argv[1], sys.argv[2]
-sockets, chats, seconds = (int(x) for x in (sys.argv[3:] + ["1000", "100", "20"][len(sys.argv) - 3 :]))
+sockets, chats, seconds, at_once = (
+    int(x) for x in (sys.argv[3:] + ["1000", "100", "20", "50"][len(sys.argv) - 3 :])
+)
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -88,12 +90,12 @@ async def main():
     loop = asyncio.get_running_loop()
     start = time.perf_counter()
     cookies = []
-    for first in range(0, sockets, 50):
-        batch = range(first, min(first + 50, sockets))
+    for first in range(0, sockets, at_once):
+        batch = range(first, min(first + at_once, sockets))
         cookies += await asyncio.gather(*[loop.run_in_executor(None, session, i) for i in batch])
     opened = []
-    for first in range(0, sockets, 50):
-        batch = range(first, min(first + 50, sockets))
+    for first in range(0, sockets, at_once):
+        batch = range(first, min(first + at_once, sockets))
         opened += await asyncio.gather(*[open_socket(i, cookies[i]) for i in batch])
     print(f"{len(opened)} sockets open after {time.perf_counter() - start:.1f} s", flush=True)
     acks, arrivals = [], []

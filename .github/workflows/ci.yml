@@ -67,6 +67,16 @@ jobs:
             java -XX:AOTCache=app.aot -XX:AOTMode=on -jar app.jar
           for i in $(seq 40); do curl -sf localhost:8081/actuator/health/readiness && exit 0; sleep 1; done
           docker logs app; exit 1
+      - name: Start it as the free trial does, with half the memory and everything in one container
+        run: |
+          docker rm -f app
+          docker run -d --name app --network t --memory 512m --memory-swap 512m -p 10000:10000 -e PORT=10000 \
+            -e SPRING_PROFILES_ACTIVE=trial -e RENDER_EXTERNAL_URL=http://localhost:10000 -e OPS_PASSWORD=for-this-check-only-0123456789 \
+            -e DB_HOST=db -e DB_PORT=5432 -e DB_NAME=app -e DB_USER=app -e DB_PASSWORD=app chat-app
+          for i in $(seq 40); do curl -sf localhost:10000/actuator/health/readiness && break; sleep 1; done
+          curl -sf localhost:10000/ | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:10000/ops/)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:10000/actuator/prometheus)" != 200
       - name: Rehearse a point-in-time restore with this image
         run: |
           docker rm -f app db

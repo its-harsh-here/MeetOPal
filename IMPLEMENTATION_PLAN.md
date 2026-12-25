@@ -72,6 +72,14 @@ Depends on Phase 2.
 
 **Exit:** the whole journey in `MVP.md` section 3 works in two browsers.
 
+### Phase 3.5: Play and a free trial (owner request of 2026-12-25)
+
+| Step | Outcome and acceptance | Checks |
+| --- | --- | --- |
+| 3.51 ✓ | Playful landing, waiting game, creature moves, growing plant, collection (O10) | Game and growth rules; moves on both screens; keyboard play; reduced motion |
+| 3.52 ✓ | One container that fits a free host, with a moderator password and daily totals (O11) | Same limits as the host; overlapping update; path traversal; password |
+| 3.53 (waiting for owner) | The trial is online and has been used by invited people | `DEPLOYMENT.md` section 12 |
+
 ### Phase 4: Hardening, polish and release
 
 Depends on Phase 3.

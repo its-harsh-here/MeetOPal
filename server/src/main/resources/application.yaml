@@ -29,3 +29,4 @@ app:
     hostname: ${OPS_HOSTNAME:}
     issuer: ${OPS_ISSUER:}
     audience: ${OPS_AUDIENCE:}
+    password: ${OPS_PASSWORD:}

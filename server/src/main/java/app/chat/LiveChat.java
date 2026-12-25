@@ -46,6 +46,8 @@ final class LiveChat {
     }
   }
 
+  static final int REAL_TURNS = 6;
+
   final UUID id;
   final Instant startedAt;
   private final String epoch;
@@ -55,6 +57,8 @@ final class LiveChat {
   private final Seat second;
   private final ArrayDeque<Line> buffer = new ArrayDeque<>();
   private long seq;
+  private int turns;
+  private UUID lastSender;
   private Instant lastActivity;
   private int closers;
   private Instant endedAt;
@@ -79,6 +83,11 @@ final class LiveChat {
 
   boolean has(UUID person) {
     return first.member.person().equals(person) || second.member.person().equals(person);
+  }
+
+  /** Whether both really talked: the same measure that grows the plant on the page. */
+  synchronized boolean wasReal() {
+    return turns >= REAL_TURNS;
   }
 
   synchronized boolean hasWords() {
@@ -125,6 +134,8 @@ final class LiveChat {
     }
     var line = new Line(++seq, clientMessageId, person, text, now);
     buffer.addLast(line);
+    if (lastSender != null && !lastSender.equals(person)) turns++;
+    lastSender = person;
     if (buffer.size() > Params.CHAT_BUFFER) buffer.removeFirst();
     lastActivity = now;
     var accepted = new Accepted(id, clientMessageId, line.seq(), now);

@@ -1,6 +1,7 @@
 package app.safety;
 
 import app.platform.ApiException;
+import app.platform.Stats;
 import app.safety.OpsSecurity.Moderator;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +33,14 @@ class OpsController {
   record DecisionRequest(Moderation.Decision decision) {}
 
   private final Moderation moderation;
+  private final Stats stats;
 
-  OpsController(Moderation moderation) {
+  OpsController(Moderation moderation, Stats stats) {
     this.moderation = moderation;
+    this.stats = stats;
   }
 
-  @GetMapping("/")
+  @GetMapping({"", "/"})
   ResponseEntity<Resource> page() {
     return file("index.html");
   }
@@ -47,6 +50,12 @@ class OpsController {
     return ResponseEntity.ok()
         .contentType(FILES.get(name))
         .body(new ClassPathResource("ops/" + name));
+  }
+
+  /** Totals for the last 30 days. */
+  @GetMapping("/api/stats")
+  List<Stats.Day> stats() {
+    return stats.since(stats.today().minusDays(29));
   }
 
   @GetMapping("/api/reports")

@@ -4,3 +4,8 @@
 !server/mvnw
 !server/pom.xml
 !server/src
+!web
+web/node_modules
+web/dist
+web/e2e
+web/test-results

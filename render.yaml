@@ -1,0 +1,40 @@
+# A free trial on Render: one container and one database. See DEPLOYMENT.md section 12 for the steps
+# and for what free leaves out. Names carry no product name, because it may change.
+databases:
+  - name: trial-db
+    plan: free # Deleted by Render 30 days after creation, plus 14 days of grace.
+    region: singapore # Keep the same as the service below. Cannot be changed later.
+    postgresMajorVersion: "18"
+    ipAllowList: [] # Reachable only from this workspace's services.
+
+services:
+  - type: web
+    name: trial-chat
+    runtime: docker
+    plan: free # Sleeps after 15 quiet minutes. The next visitor waits about a minute.
+    region: singapore
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    # Not readiness: a new version waits for the old one to let go, and the old one stops only once
+    # the new one looks healthy.
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: trial
+      - key: TRUST_EDGE_HEADERS
+        value: "true"
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=40 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
+      - key: OPS_PASSWORD
+        generateValue: true # Read it in the dashboard, under the service's Environment page.
+      - key: DB_HOST
+        fromDatabase: { name: trial-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: trial-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: trial-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: trial-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: trial-db, property: password }

@@ -14,6 +14,8 @@ import app.platform.Purge;
 import app.platform.RelationshipLock;
 import app.platform.SafeLog;
 import app.platform.Sql;
+import app.platform.Stats;
+import app.platform.Stats.Stat;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
@@ -45,6 +47,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
   private final ClientPush push;
   private final Clock clock;
   private final MeterRegistry metrics;
+  private final Stats stats;
 
   Chats(
       JdbcClient db,
@@ -52,7 +55,9 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
       Recents recents,
       ClientPush push,
       Clock clock,
-      MeterRegistry metrics) {
+      MeterRegistry metrics,
+      Stats stats) {
+    this.stats = stats;
     this.db = db;
     this.lock = lock;
     this.recents = recents;
@@ -78,6 +83,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
           .params(id, person.id(), person.identity().name(), person.identity().avatar())
           .update();
     }
+    stats.count(Stat.CHATS);
     return id;
   }
 
@@ -144,7 +150,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
       ended =
           lock.locked(() -> {
             alsoInsideLock.run();
-            markEnded(chatId, reason, chat != null && chat.hasWords());
+            markEnded(chatId, reason, chat);
             return true;
           });
     } catch (DataAccessException e) {
@@ -156,7 +162,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
     }
   }
 
-  private void markEnded(UUID chatId, EndReason reason, boolean wordsInMemory) {
+  private void markEnded(UUID chatId, EndReason reason, LiveChat chat) {
     var now = clock.instant();
     // The saved flag covers words said before a restart; memory covers one said just now.
     var spoke =
@@ -169,8 +175,9 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
             .query(Boolean.class)
             .optional();
     if (spoke.isEmpty()) return;
-    if (spoke.get() || wordsInMemory) recents.remember(chatId, now);
+    if (spoke.get() || (chat != null && chat.hasWords())) recents.remember(chatId, now);
     db.sql("update chat_member set active = false where chat_id = ?").param(chatId).update();
+    if (chat != null && chat.wasReal()) stats.count(Stat.CHATS_REAL);
     metrics.counter("chats.ended", "reason", reason.name()).increment();
   }
 
