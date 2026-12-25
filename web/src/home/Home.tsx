@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Creature } from "../art/creatures";
 import { Grove, PaperEdge } from "../art/Grove";
+import { FieldGuide, Garden } from "../play/Collection";
+import { LivelyCreature } from "../play/LivelyCreature";
+import { useReducedMotion } from "../play/useReducedMotion";
 import { PRODUCT_NAME } from "../product";
 import { explain } from "../state/api";
-import { randomIdentity } from "../state/identity";
+import { type Identity, randomIdentity } from "../state/identity";
 import { useLive } from "../state/LiveProvider";
 import { useSession } from "../state/session";
 import { Footer } from "../ui/Footer";
@@ -21,6 +23,9 @@ export function Home() {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const [rolling, setRolling] = useState<Identity>();
+  const still = useReducedMotion();
+  const shown = rolling ?? identity;
   const navigate = useNavigate();
 
   const attempt = async (action: () => Promise<void>) => {
@@ -33,6 +38,18 @@ export function Home() {
     } finally {
       setBusy(false);
     }
+  };
+  // Names spin past like a reel and slow down. The last one is the one that was drawn.
+  const shuffle = async () => {
+    const drawn = randomIdentity();
+    if (!still) {
+      for (const pause of [50, 55, 65, 80, 105, 140]) {
+        setRolling(randomIdentity());
+        await new Promise((done) => setTimeout(done, pause));
+      }
+    }
+    await attempt(() => choose(drawn));
+    setRolling(undefined);
   };
   const begin = () =>
     attempt(async () => {
@@ -52,7 +69,8 @@ export function Home() {
             <p>One-to-one text chat with someone you’ve never met. No sign-up, no real names.</p>
           </div>
           <PaperEdge>
-            <Creature kind={identity.avatar} cutout className={styles.me} />
+            <Garden />
+            <LivelyCreature kind={shown.avatar} name={shown.name} className={styles.me} />
           </PaperEdge>
         </Grove>
 
@@ -72,13 +90,15 @@ export function Home() {
           </div>
           <section className={styles.identity} aria-label="Your identity">
             <p>{status === "known" ? "Welcome back. You’re" : "You’ll go by"}</p>
-            <h2 aria-live="polite">{identity.name}</h2>
+            <h2 aria-live={rolling ? "off" : "polite"} data-rolling={rolling !== undefined}>
+              {shown.name}
+            </h2>
             <div className={styles.change}>
               <button
                 type="button"
                 className={ui.plain}
-                disabled={busy}
-                onClick={() => attempt(() => choose(randomIdentity()))}
+                disabled={busy || rolling !== undefined}
+                onClick={shuffle}
               >
                 Shuffle
               </button>
@@ -106,6 +126,7 @@ export function Home() {
           </div>
         </div>
         {status === "known" && <Circle />}
+        <FieldGuide className={styles.guide} />
       </main>
       <Footer />
       {picking && <IdentityPicker onClose={() => setPicking(false)} />}

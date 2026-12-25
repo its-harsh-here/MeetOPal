@@ -1,9 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Creature } from "../art/creatures";
+import { KEEP_FROM, STAGES, stageOf, turnsIn } from "../play/growth";
+import play from "../play/play.module.css";
+import { Stage } from "../play/Stage";
 import { ReportDialog } from "../safety/ReportDialog";
 import { useLive } from "../state/LiveProvider";
 import type { Chat, Line } from "../state/live";
+import { useSession } from "../state/session";
 import ui from "../ui/ui.module.css";
 import { Composer } from "./Composer";
 import styles from "./chat.module.css";
@@ -73,6 +77,8 @@ export function Conversation({ chat }: { chat: Chat }) {
   const announcement = useAnnouncement(chat);
   const height = useVisibleHeight();
   const { partner } = chat;
+  const { identity } = useSession();
+  const stage = stageOf(turnsIn(chat.lines));
   const [reporting, setReporting] = useState(false);
   const [hasText, setHasText] = useState(true);
 
@@ -123,13 +129,30 @@ export function Conversation({ chat }: { chat: Chat }) {
         )}
       </header>
 
+      {!chat.ended && chat.lines.length === 0 && !chat.gap && (
+        <div className={play.curtain} aria-hidden="true">
+          <div />
+          <div />
+        </div>
+      )}
+      <Stage
+        me={identity}
+        partner={partner}
+        mine={chat.myMove}
+        theirs={chat.theirMove}
+        stage={stage}
+        onMove={chat.ended ? undefined : client.move}
+      />
       <main className={styles.middle}>
-        <Messages chat={chat} onRetry={client.retry} empty={`Say hi to ${partner.name}.`} />
+        <Messages chat={chat} onRetry={client.retry} empty={`You found ${partner.name}! Say hi.`} />
         {chat.ended ? (
           <After>
             <p>
+              {stage >= KEEP_FROM && (
+                <strong>You grew {STAGES[stage]?.name} together. It’s in your grove now. </strong>
+              )}
               {chat.lines.length > 0
-                ? "Your chat has ended. Messages disappear when you leave this page, but you can ask to stay in touch from home."
+                ? "Messages disappear when you leave this page, but you can ask to stay in touch from home."
                 : "Your chat has ended."}
             </p>
             <div className={styles.choices}>
@@ -142,7 +165,12 @@ export function Conversation({ chat }: { chat: Chat }) {
             </div>
           </After>
         ) : (
-          <Composer onSay={client.say} onSkip={client.skip} partner={partner.name} />
+          <Composer
+            onSay={client.say}
+            onSkip={client.skip}
+            onMove={client.move}
+            partner={partner.name}
+          />
         )}
       </main>
       <div className="visually-hidden" aria-live="polite">

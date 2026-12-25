@@ -38,6 +38,19 @@
   --shade: var(--forest-lift);
 }
 
+.words .play {
+  margin-top: -1rem;
+}
+
+/* Let the pointer reach the game between the words. */
+.words {
+  pointer-events: none;
+}
+
+.words button {
+  pointer-events: auto;
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;
@@ -298,6 +311,10 @@
   transition: transform 140ms var(--ease-out);
 }
 
+.send svg {
+  display: none;
+}
+
 .send:active {
   transform: scale(0.96);
 }
@@ -331,8 +348,15 @@
 
 @media (max-width: 480px) {
   .flag span,
-  .wide {
+  .wide,
+  .send span {
     display: none;
+  }
+  .send {
+    padding: 0 0.8rem;
+  }
+  .send svg {
+    display: block;
   }
   .bar button {
     padding-inline: 0.75em;

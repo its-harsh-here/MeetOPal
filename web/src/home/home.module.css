@@ -30,6 +30,8 @@
 .words {
   position: relative;
   max-width: 46rem;
+  /* The eyes may be hiding behind this box. */
+  pointer-events: none;
   padding: clamp(0.5rem, 4vh, 3rem) clamp(1.25rem, 5vw, 4.5rem) 0;
 }
 
@@ -90,6 +92,23 @@
 .identity h2 {
   grid-column: 1;
   font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+}
+
+.identity h2[data-rolling="true"] {
+  opacity: 0.6;
+}
+
+.guide {
+  padding: 1rem clamp(1.25rem, 5vw, 4.5rem) 2rem;
+}
+
+.guide h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.6rem;
+}
+
+.guide p {
+  color: var(--text-soft);
 }
 
 .change {

@@ -392,6 +392,7 @@ Envelope: `{"type": "...", "data": {...}}`. Unknown types are ignored by the pag
 | `queue.join` | none | Idle |
 | `queue.leave` | none | Any time; no effect if not waiting |
 | `chat.send` | `chatId, clientMessageId, text` | Active member of that chat |
+| `chat.move` | `chatId, move` (one of six) | Same; extra ones are dropped |
 | `chat.end` | `chatId, requeue` | Same; `requeue: true` is Skip |
 | `chat.resume` | `chatId, epoch, lastSeq` | Same, once per socket |
 | `ping` | none | When the page becomes visible or the network returns |
@@ -406,6 +407,7 @@ Envelope: `{"type": "...", "data": {...}}`. Unknown types are ignored by the pag
 | `chat.rejected` | `chatId, clientMessageId, code` |
 | `chat.message` | `chatId, seq, messageId, mine, text, at` |
 | `chat.partner` | `chatId, status, deadline?` |
+| `chat.move` | `chatId, move`; never stored or repeated |
 | `chat.resumed` | `chatId, epoch, gap` |
 | `chat.ended` | `chatId, reportUntil` |
 | `connection.message` | `connectionId, messageId, text, at, expiresAt` |
@@ -439,6 +441,7 @@ Limits are token buckets in memory: burst, then refill. Per-person limits do the
 | Open socket | 10, then 10/min | 600 open | 429 |
 | Join or skip | 10, then 10/min | n/a | Short pause shown |
 | Stranger message | 8, then 1/s | n/a | `chat.rejected: slow_down` |
+| Creature move | 6, then 1 per 1.5 s | n/a | Dropped |
 | Connected message | 8, then 1/s | n/a | 429 |
 | Connection request | 10/day; 20 waiting per recipient | n/a | 429 |
 | Report | 5/hour | n/a | 429; block still works |
@@ -475,7 +478,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 - **Text safety.** Messages render as text nodes only, with no HTML, Markdown or clickable links. The server removes control characters and bidirectional overrides. A strict Content Security Policy allows only our own origin.
 - **Logs and telemetry.** Never message text, notes, tokens, cookies, IP addresses or display names. Allowed: event type, error code, durations, counts, and a random request ID. An automated test sends marker strings through every path and scans the logs.
 - **Encryption, stated accurately.** Traffic is encrypted from browser to Cloudflare, in the tunnel, and inside Fly's private network. It is **not end-to-end encrypted**: Cloudflare and our server handle messages in readable form, and a person with server access could technically read a live chat. The privacy page must say so.
-- **Browser storage.** The session cookie and the theme preference. No messages.
+- **Browser storage.** The session cookie, the theme preference, and the collection from O10: kinds of creatures, plant sizes and a best score. No names, times or messages. It can be cleared from the home page.
 
 ### MVP feature trace
 
@@ -493,7 +496,7 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 
 ## 14. Owner decisions
 
-**All nine recommendations were approved on 2026-12-22.** Changing one needs a new owner decision, recorded here.
+**O1 to O9 were approved on 2026-12-22. O10 follows the owner's request of 2026-12-25.** Changing one needs a new owner decision, recorded here.
 
 | # | Decision | Recommendation | Impact on people | If you choose differently |
 | --- | --- | --- | --- | --- |
@@ -506,3 +509,4 @@ IPv6 counts per /64. Tune weekly from: 429 rate by action, skips per person per 
 | O7 | Names and count | Generated names only; count hidden below 10 | No abusive names, no embarrassing "2 online" | Typed names need filtering and moderation |
 | O8 | Moderation | You name at least two moderators who check daily; three reporters pause matching for 24 h | Reports are actually read | Without named people, do not launch publicly |
 | O9 | Audience rules | A visible "18 or over" line and short rules at Start, with no verification; legal advice before public launch | One sentence of friction | Allowing minors changes the legal and safety design |
+| O10 | Play (2026-12-25) | Poke-able creatures, hide-and-seek, a firefly game while waiting, six creature moves in chat, a plant that grows by taking turns, and a collection kept in the browser | A reason to stay while waiting and a nudge towards real conversation | Without it, waiting is an empty screen. **Deliberately left out:** streaks, leaderboards, and rewards for the number of chats or messages, because they pay people to skip, spam and compare |

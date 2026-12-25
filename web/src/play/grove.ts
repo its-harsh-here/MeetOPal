@@ -1,0 +1,63 @@
+import { useSyncExternalStore } from "react";
+import { AVATARS } from "../state/identity";
+
+/**
+ * What this browser has collected. It stays on this device and holds only kinds of drawings and
+ * plant sizes: nothing about who someone was, when they talked or what was said.
+ */
+export type Collection = { met: string[]; plants: number[]; best: number };
+
+const KEY = "grove";
+const EMPTY: Collection = { met: [], plants: [], best: 0 };
+const MAX_PLANTS = 24;
+const listeners = new Set<() => void>();
+
+function read(): Collection {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const list = (value: unknown) => (Array.isArray(value) ? value : []);
+    return {
+      met: AVATARS.filter((kind) => list(saved.met).includes(kind)),
+      plants: list(saved.plants)
+        .filter((stage) => Number.isInteger(stage) && stage >= 0 && stage <= 5)
+        .slice(-MAX_PLANTS),
+      best: Number.isInteger(saved.best) && saved.best > 0 ? saved.best : 0,
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+let collection = read();
+
+function save(next: Collection) {
+  collection = next;
+  localStorage.setItem(KEY, JSON.stringify(next));
+  for (const listener of listeners) listener();
+}
+
+export const keepPlant = (kind: string, stage: number) =>
+  save({
+    ...collection,
+    met: AVATARS.filter((k) => k === kind || collection.met.includes(k)),
+    plants: [...collection.plants, stage].slice(-MAX_PLANTS),
+  });
+
+export const keepBest = (score: number) => {
+  if (score > collection.best) save({ ...collection, best: score });
+};
+
+export const clearCollection = () => {
+  collection = EMPTY;
+  localStorage.removeItem(KEY);
+  for (const listener of listeners) listener();
+};
+
+export const useCollection = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => collection,
+  );

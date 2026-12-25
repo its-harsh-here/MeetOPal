@@ -4,6 +4,7 @@ import app.chat.ChatEvents.Accepted;
 import app.chat.ChatEvents.Ended;
 import app.chat.ChatEvents.Matched;
 import app.chat.ChatEvents.Message;
+import app.chat.ChatEvents.Moved;
 import app.chat.ChatEvents.Partner;
 import app.chat.ChatEvents.Rejected;
 import app.chat.ChatEvents.Resumed;
@@ -132,6 +133,14 @@ final class LiveChat {
     if (partner.attached) push.send(partner.member.person(), "chat.message", view(line, partner));
     push.send(person, "chat.accepted", accepted);
     return seq == 1;
+  }
+
+  /** Shown live to whoever is there, and never kept or repeated. */
+  synchronized void move(UUID person, Move move, Instant now) {
+    if (!open()) return;
+    lastActivity = now;
+    var partner = other(person);
+    if (partner.attached) push.send(partner.member.person(), "chat.move", new Moved(id, move));
   }
 
   void reject(UUID person, UUID clientMessageId, String code) {

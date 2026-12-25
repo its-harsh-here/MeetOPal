@@ -26,6 +26,7 @@ class LimitsTest extends Scenario {
     "SOCKET_OPEN, 10, 6000",
     "JOIN, 10, 6000",
     "STRANGER_MESSAGE, 8, 1000",
+    "CHAT_MOVE, 6, 1500",
     "CONNECTED_MESSAGE, 8, 1000",
     "CONNECTION_REQUEST, 10, 8640000",
     "REPORT, 5, 720000",

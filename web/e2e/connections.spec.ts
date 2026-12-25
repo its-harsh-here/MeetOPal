@@ -75,7 +75,7 @@ test("blocking from the list removes a person everywhere", async ({ meet }) => {
     .getByRole("button", { name: `Report or block ${b.name}` })
     .click();
   await a.page.getByRole("button", { name: "Just block" }).click();
-  await a.page.getByRole("button", { name: "OK" }).click();
+  await a.page.getByRole("button", { name: "OK", exact: true }).click();
   for (const { page } of [a, b]) {
     await expect(section(page, "Recent strangers")).toBeHidden();
     await expect(section(page, "Your connections")).toBeHidden();

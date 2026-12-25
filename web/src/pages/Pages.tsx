@@ -78,6 +78,11 @@ export function Privacy() {
         You won’t be matched again with someone you block, on this browser. If either of you clears
         site data or uses another device, we can’t recognise you.
       </p>
+      <h2>Your grove</h2>
+      <p>
+        Plants, creatures you’ve met and your best score are saved only in this browser. They hold
+        no names, times or messages, and you can clear them from the home page.
+      </p>
       <h2>Your internet address</h2>
       <p>
         We use it for up to an hour, in memory, to stop abuse, and don’t store it. The companies

@@ -1,4 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { MoveMenu } from "../play/MoveMenu";
+import type { Move } from "../play/moves";
 import ui from "../ui/ui.module.css";
 import styles from "./chat.module.css";
 
@@ -7,10 +9,12 @@ const MAX = 1000;
 export function Composer({
   onSay,
   onSkip,
+  onMove,
   partner,
 }: {
   onSay: (text: string) => void;
   onSkip?: () => void;
+  onMove?: (move: Move) => void;
   partner: string;
 }) {
   const [text, setText] = useState("");
@@ -50,6 +54,7 @@ export function Composer({
           Skip
         </button>
       )}
+      {onMove && <MoveMenu onMove={onMove} />}
       <div className={styles.field}>
         <textarea
           ref={field}
@@ -57,7 +62,7 @@ export function Composer({
           value={text}
           dir="auto"
           aria-label={`Message to ${partner}`}
-          placeholder="Write a message"
+          placeholder="Message"
           enterKeyHint="send"
           autoComplete="off"
           onChange={(event) => setText(event.target.value)}
@@ -69,8 +74,18 @@ export function Composer({
           </p>
         )}
       </div>
-      <button type="submit" className={styles.send} disabled={!sendable}>
-        Send
+      <button type="submit" className={styles.send} disabled={!sendable} aria-label="Send">
+        <span>Send</span>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12.200 20.500C11.700 15 12.300 9.500 12 4M5.500 10.700C8 9 10.500 6.500 12 3.800c1.700 2.700 4 5 6.600 6.700"
+          />
+        </svg>
       </button>
     </form>
   );

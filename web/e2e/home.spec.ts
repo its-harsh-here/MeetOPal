@@ -63,11 +63,32 @@ test("on a phone held sideways, nothing covers the words and Start is in reach",
   await page.setViewportSize({ width: 740, height: 360 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Start chatting" })).toBeInViewport({ ratio: 1 });
-  const creature = await page.locator("main svg[class*=me]").boundingBox();
+  const creature = await page.locator("main button[class*=me]").boundingBox();
   for (const words of [page.getByRole("heading", { level: 1 }), page.getByText("One-to-one")]) {
     const box = await words.boundingBox();
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(creature?.x ?? 0);
   }
+});
+
+test("somebody can be found in the undergrowth", async ({ page }) => {
+  await page.goto("/");
+  const eyes = page.locator("[data-hiding]");
+  for (let poke = 0; poke < 3; poke++) {
+    await expect(eyes).toHaveAttribute("data-hiding", "false");
+    const before = await eyes.getAttribute("style");
+    await eyes.click();
+    await expect(eyes).not.toHaveAttribute("style", before ?? "");
+  }
+  await expect(page.getByText("You found me!")).toBeVisible();
+});
+
+test("shuffling spins the reel and settles on one name", async ({ page }) => {
+  await page.goto("/");
+  const name = page.getByRole("heading", { level: 2 });
+  await page.getByRole("button", { name: "Shuffle" }).click();
+  await expect(name).toHaveAttribute("data-rolling", "true");
+  await expect(name).toHaveAttribute("data-rolling", "false");
+  await expect(page.getByRole("button", { name: `Poke ${await name.innerText()}` })).toBeVisible();
 });
 
 test("reduced motion means nothing moves or fades", async ({ page }) => {

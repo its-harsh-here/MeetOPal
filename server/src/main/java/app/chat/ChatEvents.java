@@ -16,6 +16,8 @@ public final class ChatEvents {
 
   record Partner(UUID chatId, String status, Instant deadline) {}
 
+  record Moved(UUID chatId, Move move) {}
+
   record Resumed(UUID chatId, String epoch, boolean gap) {}
 
   record Ended(UUID chatId, Instant reportUntil) {}
