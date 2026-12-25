@@ -57,6 +57,10 @@ export function Privacy() {
         they are held for five more minutes, only so that either of you can report it, and then
         dropped. They are never written to our database unless one of you reports the chat.
       </p>
+      <p>
+        The other person can see that you’re writing, but not what, until you send it. Reactions and
+        games are gone when the chat ends.
+      </p>
       <h2>Messages between connections</h2>
       <p>
         These are kept for up to 24 hours after sending and then deleted. They are left out of our
@@ -80,8 +84,8 @@ export function Privacy() {
       </p>
       <h2>Your grove</h2>
       <p>
-        Plants, creatures you’ve met and your best score are saved only in this browser. They hold
-        no names, times or messages, and you can clear them from the home page.
+        Plants, creatures you’ve met, finds and your best score are saved only in this browser. They
+        hold no names, times or messages, and you can clear them from the home page.
       </p>
       <h2>Daily totals</h2>
       <p>

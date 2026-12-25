@@ -5,15 +5,20 @@ import app.chat.ChatEvents.Ended;
 import app.chat.ChatEvents.Matched;
 import app.chat.ChatEvents.Message;
 import app.chat.ChatEvents.Moved;
+import app.chat.ChatEvents.OnTable;
 import app.chat.ChatEvents.Partner;
+import app.chat.ChatEvents.Reacted;
 import app.chat.ChatEvents.Rejected;
 import app.chat.ChatEvents.Resumed;
+import app.chat.ChatEvents.Writing;
 import app.people.Identity;
 import app.platform.ClientPush;
 import app.platform.Params;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +61,8 @@ final class LiveChat {
   private final Seat first;
   private final Seat second;
   private final ArrayDeque<Line> buffer = new ArrayDeque<>();
+  private final Map<UUID, Reaction[]> reactions = new HashMap<>();
+  private final Table table;
   private long seq;
   private int turns;
   private UUID lastSender;
@@ -70,7 +77,9 @@ final class LiveChat {
       String epoch,
       boolean restored,
       Instant now,
-      ClientPush push) {
+      ClientPush push,
+      Table.Texts texts) {
+    this.table = new Table(texts, new SecureRandom());
     this.id = id;
     this.startedAt = startedAt;
     this.first = new Seat(members.get(0));
@@ -136,7 +145,7 @@ final class LiveChat {
     buffer.addLast(line);
     if (lastSender != null && !lastSender.equals(person)) turns++;
     lastSender = person;
-    if (buffer.size() > Params.CHAT_BUFFER) buffer.removeFirst();
+    if (buffer.size() > Params.CHAT_BUFFER) reactions.remove(buffer.removeFirst().messageId());
     lastActivity = now;
     var accepted = new Accepted(id, clientMessageId, line.seq(), now);
     seat.accepted.put(clientMessageId, accepted);
@@ -144,6 +153,67 @@ final class LiveChat {
     if (partner.attached) push.send(partner.member.person(), "chat.message", view(line, partner));
     push.send(person, "chat.accepted", accepted);
     return seq == 1;
+  }
+
+  /** Sets, changes or (with null) takes back a reaction to something the other person said. */
+  synchronized void react(UUID person, UUID messageId, Reaction reaction) {
+    if (!open()) return;
+    boolean theirs =
+        buffer.stream()
+            .anyMatch(l -> l.messageId().equals(messageId) && !l.sender().equals(person));
+    if (!theirs) return; // Their own message, or one that is too old to be kept.
+    reactions.computeIfAbsent(messageId, id -> new Reaction[2])[index(person)] = reaction;
+    for (var seat : List.of(first, second)) {
+      if (!seat.attached) continue;
+      var viewer = seat.member.person();
+      boolean mine = viewer.equals(person);
+      push.send(viewer, "chat.reaction", new Reacted(id, messageId, mine, reaction));
+    }
+  }
+
+  /** Shown live and never kept, like a move. */
+  synchronized void writing(UUID person) {
+    var partner = other(person);
+    if (open() && partner.attached) {
+      push.send(partner.member.person(), "chat.writing", new Writing(id));
+    }
+  }
+
+  /** Returns false if the chat is already over. */
+  synchronized boolean startTable(UUID person, Table.Kind kind, Instant now) {
+    if (!open()) return false;
+    table.start(kind, index(person));
+    showTable(now);
+    return true;
+  }
+
+  /** A choice that is no longer possible gets the current table back instead of an error. */
+  synchronized void playTable(UUID person, int round, int choice, Instant now) {
+    if (!open()) return;
+    if (table.play(index(person), round, choice)) {
+      showTable(now);
+    } else {
+      push.send(person, "chat.table", new OnTable(id, table.viewFor(index(person))));
+    }
+  }
+
+  synchronized void clearTable(Instant now) {
+    if (!open()) return;
+    table.clear();
+    showTable(now);
+  }
+
+  private void showTable(Instant now) {
+    lastActivity = now;
+    for (var seat : List.of(first, second)) {
+      if (!seat.attached) continue;
+      var viewer = seat.member.person();
+      push.send(viewer, "chat.table", new OnTable(id, table.viewFor(index(viewer))));
+    }
+  }
+
+  private int index(UUID person) {
+    return first.member.person().equals(person) ? 0 : 1;
   }
 
   /** Shown live to whoever is there, and never kept or repeated. */
@@ -171,8 +241,16 @@ final class LiveChat {
     boolean missing = !buffer.isEmpty() && buffer.getFirst().seq() > from + 1;
     push.send(person, "chat.resumed", new Resumed(id, epoch, missing || (!sameServer && restored)));
     for (var line : buffer) {
-      if (line.seq() > from) push.send(person, "chat.message", view(line, seat));
+      if (line.seq() > from) {
+        push.send(person, "chat.message", view(line, seat));
+      } else if (reactions.containsKey(line.messageId())) {
+        // They have the message, but may have missed what happened to it.
+        var given = reactions.get(line.messageId());
+        var theirs = given[1 - index(person)];
+        push.send(person, "chat.reaction", new Reacted(id, line.messageId(), false, theirs));
+      }
     }
+    push.send(person, "chat.table", new OnTable(id, table.viewFor(index(person))));
     boolean returned = seat.deadline != null;
     seat.attached = true;
     seat.deadline = null;
@@ -245,7 +323,10 @@ final class LiveChat {
 
   private Message view(Line line, Seat viewer) {
     boolean mine = line.sender().equals(viewer.member.person());
-    return new Message(id, line.seq(), line.messageId(), mine, line.text(), line.at());
+    var given = reactions.getOrDefault(line.messageId(), new Reaction[2]);
+    int me = index(viewer.member.person());
+    return new Message(
+        id, line.seq(), line.messageId(), mine, line.text(), line.at(), given[me], given[1 - me]);
   }
 
   private Seat seat(UUID person) {

@@ -186,6 +186,70 @@
   animation: say 1700ms var(--ease-out) both;
 }
 
+.writing {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  animation: none;
+}
+
+.writing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bob 900ms var(--ease-in-out) infinite;
+}
+
+.writing i:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.writing i:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+@keyframes bob {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writing i {
+    animation: none;
+  }
+}
+
+/* Over the creatures, never over a game or somebody's words. */
+.found {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.found p {
+  padding: 0.4rem 1rem 0.5rem;
+  border-radius: 18px 15px 20px 14px / 15px 20px 14px 18px;
+  background: var(--mine);
+  box-shadow: 0 0 0 3px var(--page);
+  color: var(--mine-text);
+  font: 700 1rem / 1.25 var(--font-display);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 240ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
 /* Towards each other, so that a phone's edge never cuts them off. */
 .left .says {
   left: 72%;
@@ -305,9 +369,8 @@
   left: 0;
   z-index: 3;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
-  width: 17rem;
+  gap: 0.8rem;
+  width: 18.5rem;
   max-width: calc(100vw - 2rem);
   padding: 0.7rem;
   border-radius: 24px 19px 26px 18px / 20px 26px 19px 24px;
@@ -324,6 +387,26 @@
   }
 }
 
+.menu fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu .games {
+  grid-template-columns: 1fr 1fr;
+}
+
+.menu legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
 .menu button {
   padding: 0.55rem 0.3rem;
   border: 0;
@@ -336,6 +419,30 @@
   .menu button:hover {
     background: var(--mine);
     color: var(--mine-text);
+  }
+}
+
+/* On a phone the menu lines up with the whole row, or it would run off the edge. */
+@media (max-width: 480px) {
+  .moves {
+    position: static;
+  }
+  .menu {
+    bottom: calc(100% - 0.2rem);
+    left: 0.75rem;
+  }
+}
+
+/* With a game out, words need the room more than creatures do. */
+@media (max-height: 780px) {
+  .stage[data-small="true"] {
+    height: 64px;
+  }
+  .stage[data-small="true"] .actor {
+    width: 52px;
+  }
+  .stage[data-small="true"] .plant {
+    width: 45px;
   }
 }
 
@@ -380,4 +487,26 @@
 .garden svg {
   flex: 0 1 88px;
   min-width: 0;
+}
+
+.finds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.finds li {
+  padding: 0.35rem 0.85rem 0.42rem;
+  border-radius: 18px 15px 20px 14px / 15px 20px 14px 18px;
+  background: var(--mine);
+  color: var(--mine-text);
+  font: 700 1rem / 1.25 var(--font-display);
+}
+
+.finds .unfound {
+  background: var(--shade);
+  color: var(--text-soft);
 }

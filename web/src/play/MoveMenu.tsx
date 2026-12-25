@@ -1,31 +1,17 @@
-import { useEffect, useRef, useState } from "react";
 import ui from "../ui/ui.module.css";
 import { MOVES, type Move } from "./moves";
 import styles from "./play.module.css";
+import { GAMES, type Game } from "./table";
+import { useMenu } from "./useMenu";
 
-export function MoveMenu({ onMove }: { onMove: (move: Move) => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      toggle.current?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
+export function MoveMenu({
+  onMove,
+  onGame,
+}: {
+  onMove: (move: Move) => void;
+  onGame: (game: Game) => void;
+}) {
+  const { open, setOpen, box, toggle } = useMenu<HTMLDivElement>();
   return (
     <div ref={box} className={styles.moves}>
       <button
@@ -33,7 +19,7 @@ export function MoveMenu({ onMove }: { onMove: (move: Move) => void }) {
         type="button"
         className={ui.plain}
         aria-expanded={open}
-        aria-label="Make a move"
+        aria-label="Moves and games"
         onClick={() => setOpen(!open)}
       >
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -49,11 +35,29 @@ export function MoveMenu({ onMove }: { onMove: (move: Move) => void }) {
       </button>
       {open && (
         <div className={styles.menu}>
-          {Object.entries(MOVES).map(([move, { label }]) => (
-            <button key={move} type="button" onClick={() => onMove(move as Move)}>
-              {label}
-            </button>
-          ))}
+          <fieldset>
+            <legend>Your creature</legend>
+            {Object.entries(MOVES).map(([move, { label }]) => (
+              <button key={move} type="button" onClick={() => onMove(move as Move)}>
+                {label}
+              </button>
+            ))}
+          </fieldset>
+          <fieldset className={styles.games}>
+            <legend>Both of you</legend>
+            {Object.entries(GAMES).map(([game, { label }]) => (
+              <button
+                key={game}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onGame(game as Game);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
         </div>
       )}
     </div>

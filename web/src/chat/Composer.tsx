@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { MoveMenu } from "../play/MoveMenu";
 import type { Move } from "../play/moves";
+import type { Game } from "../play/table";
 import ui from "../ui/ui.module.css";
 import styles from "./chat.module.css";
 
@@ -10,11 +11,15 @@ export function Composer({
   onSay,
   onSkip,
   onMove,
+  onGame,
+  onWriting,
   partner,
 }: {
   onSay: (text: string) => void;
   onSkip?: () => void;
   onMove?: (move: Move) => void;
+  onGame?: (game: Game) => void;
+  onWriting?: () => void;
   partner: string;
 }) {
   const [text, setText] = useState("");
@@ -54,7 +59,7 @@ export function Composer({
           Skip
         </button>
       )}
-      {onMove && <MoveMenu onMove={onMove} />}
+      {onMove && onGame && <MoveMenu onMove={onMove} onGame={onGame} />}
       <div className={styles.field}>
         <textarea
           ref={field}
@@ -65,7 +70,10 @@ export function Composer({
           placeholder="Message"
           enterKeyHint="send"
           autoComplete="off"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            if (event.target.value.trim()) onWriting?.();
+          }}
           onKeyDown={onKeyDown}
         />
         {length > MAX - 100 && (

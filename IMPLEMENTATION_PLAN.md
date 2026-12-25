@@ -78,7 +78,9 @@ Depends on Phase 2.
 | --- | --- | --- |
 | 3.51 ✓ | Playful landing, waiting game, creature moves, growing plant, collection (O10) | Game and growth rules; moves on both screens; keyboard play; reduced motion |
 | 3.52 ✓ | One container that fits a free host, with a moderator password and daily totals (O11) | Same limits as the host; overlapping update; path traversal; password |
-| 3.53 (waiting for owner) | The trial is online and has been used by invited people | `DEPLOYMENT.md` section 12 |
+| 3.53 ✓ | The trial is online (2026-12-25) | Walkthrough with two browsers on the live site |
+| 3.54 ✓ | Questions, games, reactions, writing signs, finds, sounds, invites, installable (O12) | Game rules; hidden choices stay hidden; a refresh keeps the game; smallest phone in both themes |
+| 3.55 (waiting for owner) | Invited people have used the trial | `DEPLOYMENT.md` section 12 |
 
 ### Phase 4: Hardening, polish and release
 

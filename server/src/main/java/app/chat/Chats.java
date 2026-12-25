@@ -17,6 +17,7 @@ import app.platform.Sql;
 import app.platform.Stats;
 import app.platform.Stats.Stat;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -27,10 +28,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Conversations between strangers. The database knows who is paired; memory holds the words. */
 @Service
@@ -48,6 +51,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
   private final Clock clock;
   private final MeterRegistry metrics;
   private final Stats stats;
+  private final Table.Texts texts;
 
   Chats(
       JdbcClient db,
@@ -56,7 +60,12 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
       ClientPush push,
       Clock clock,
       MeterRegistry metrics,
-      Stats stats) {
+      Stats stats,
+      JsonMapper json)
+      throws IOException {
+    try (var in = new ClassPathResource("play.json").getInputStream()) {
+      texts = json.readValue(in, Table.Texts.class);
+    }
     this.stats = stats;
     this.db = db;
     this.lock = lock;
@@ -122,6 +131,30 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
 
   public void move(UUID person, UUID chatId, Move move) {
     require(person, chatId).move(person, move, clock.instant());
+  }
+
+  public void react(UUID person, UUID chatId, UUID messageId, Reaction reaction) {
+    require(person, chatId).react(person, messageId, reaction);
+  }
+
+  public void writing(UUID person, UUID chatId) {
+    require(person, chatId).writing(person);
+  }
+
+  /** Puts a question or a game on the table. The name must be one of {@link Table.Kind}. */
+  public void startTable(UUID person, UUID chatId, String kind) {
+    var chosen = Table.Kind.valueOf(kind);
+    if (require(person, chatId).startTable(person, chosen, clock.instant())) {
+      stats.count(Stat.GAMES);
+    }
+  }
+
+  public void playTable(UUID person, UUID chatId, int round, int choice) {
+    require(person, chatId).playTable(person, round, choice, clock.instant());
+  }
+
+  public void clearTable(UUID person, UUID chatId) {
+    require(person, chatId).clearTable(clock.instant());
   }
 
   public void resume(UUID person, UUID chatId, String knownEpoch, long lastSeq) {
@@ -320,6 +353,7 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
                     epoch,
                     restored,
                     clock.instant(),
-                    push)));
+                    push,
+                    texts)));
   }
 }

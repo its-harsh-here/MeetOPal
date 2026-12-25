@@ -3,7 +3,9 @@ import { useNavigate } from "react-router";
 import { Creature } from "../art/creatures";
 import { KEEP_FROM, STAGES, stageOf, turnsIn } from "../play/growth";
 import play from "../play/play.module.css";
+import { REACTIONS } from "../play/reactions";
 import { Stage } from "../play/Stage";
+import { TablePanel } from "../play/TablePanel";
 import { ReportDialog } from "../safety/ReportDialog";
 import { useLive } from "../state/LiveProvider";
 import type { Chat, Line } from "../state/live";
@@ -55,6 +57,18 @@ function useAnnouncement(chat: Chat) {
   return text;
 }
 
+/** True for a moment after each sign of writing. */
+function useWriting(signs: number) {
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    setWriting(signs > 0);
+    if (signs === 0) return;
+    const timer = setTimeout(() => setWriting(false), 4_000);
+    return () => clearTimeout(timer);
+  }, [signs]);
+  return writing;
+}
+
 /**
  * Takes keyboard focus if the message field had it, but never puts it on a button: the person may
  * be about to press Enter to send.
@@ -76,6 +90,7 @@ export function Conversation({ chat }: { chat: Chat }) {
   const navigate = useNavigate();
   const announcement = useAnnouncement(chat);
   const height = useVisibleHeight();
+  const writing = useWriting(chat.writing) && live.link === "open";
   const { partner } = chat;
   const { identity } = useSession();
   const stage = stageOf(turnsIn(chat.lines));
@@ -108,7 +123,11 @@ export function Conversation({ chat }: { chat: Chat }) {
                 <Countdown until={chat.partnerAway} />
               </>
             ) : (
-              "Chatting with you"
+              // A sign of writing comes and goes too often to be read aloud.
+              <>
+                <span className={writing ? "visually-hidden" : undefined}>Chatting with you</span>
+                {writing && <span aria-hidden="true">Writing…</span>}
+              </>
             )}
           </p>
         </div>
@@ -140,11 +159,39 @@ export function Conversation({ chat }: { chat: Chat }) {
         partner={partner}
         mine={chat.myMove}
         theirs={chat.theirMove}
+        writing={writing}
         stage={stage}
+        small={Boolean(chat.table)}
         onMove={chat.ended ? undefined : client.move}
       />
+      {chat.table && (
+        <TablePanel
+          table={chat.table}
+          partner={partner.name}
+          onPlay={client.playGame}
+          onStart={client.startGame}
+          onClear={client.clearTable}
+        />
+      )}
       <main className={styles.middle}>
-        <Messages chat={chat} onRetry={client.retry} empty={`You found ${partner.name}! Say hi.`} />
+        <Messages
+          chat={chat}
+          onRetry={client.retry}
+          onReact={chat.ended ? undefined : client.react}
+          empty={`You found ${partner.name}! Say hi.`}
+          opener={
+            !chat.table &&
+            !chat.ended && (
+              <button
+                type="button"
+                className={ui.plain}
+                onClick={() => client.startGame("QUESTION")}
+              >
+                Ask us both something
+              </button>
+            )
+          }
+        />
         {chat.ended ? (
           <After>
             <p>
@@ -169,12 +216,21 @@ export function Conversation({ chat }: { chat: Chat }) {
             onSay={client.say}
             onSkip={client.skip}
             onMove={client.move}
+            onGame={client.startGame}
+            onWriting={client.writing}
             partner={partner.name}
           />
         )}
       </main>
       <div className="visually-hidden" aria-live="polite">
         {announcement}
+      </div>
+      <div className="visually-hidden" aria-live="polite">
+        {chat.reacted && (
+          <span key={chat.reacted.count}>
+            {partner.name} reacted: {REACTIONS[chat.reacted.reaction]}
+          </span>
+        )}
       </div>
       {reporting && (
         <ReportDialog

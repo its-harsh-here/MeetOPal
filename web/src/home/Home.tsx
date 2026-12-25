@@ -10,6 +10,7 @@ import { type Identity, randomIdentity } from "../state/identity";
 import { useLive } from "../state/LiveProvider";
 import { useSession } from "../state/session";
 import { Footer } from "../ui/Footer";
+import { Invite } from "../ui/Invite";
 import ui from "../ui/ui.module.css";
 import { Circle } from "./Circle";
 import styles from "./home.module.css";
@@ -112,7 +113,10 @@ export function Home() {
               </button>
             </div>
           </section>
-          <Presence />
+          <div className={styles.invite}>
+            <Presence />
+            <Invite />
+          </div>
           <div className={styles.problem} role="alert">
             {problem}
             {status === "unavailable" && !problem && (

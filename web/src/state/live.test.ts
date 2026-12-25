@@ -85,3 +85,24 @@ test("the greeting overrides what this tab believed", () => {
   });
   expect(other.chat?.id).toBe("c2");
 });
+
+test("reactions land on their message, can be taken back, and end with the chat", () => {
+  const reaction = (mine: boolean, value: "LAUGH" | null) =>
+    ({
+      type: "chat.reaction",
+      data: { chatId: "c1", messageId: "m1", mine, reaction: value },
+    }) as const;
+  let live = run(matched(), message(1, "hi"), reaction(false, "LAUGH"));
+  expect(live.chat?.lines[0]).toMatchObject({ theirReaction: "LAUGH", status: "sent" });
+  expect(live.chat?.reacted).toEqual({ reaction: "LAUGH", count: 1 });
+  live = reduce(live, reaction(false, null));
+  expect(live.chat?.lines[0]?.theirReaction).toBeNull();
+  live = reduce(live, { type: "chat.ended", data: { chatId: "c1", reportUntil: "" } });
+  expect(reduce(live, { type: "local.react", id: "m1", reaction: "LAUGH" })).toBe(live);
+});
+
+test("writing stops being shown once they have written", () => {
+  const writing = { type: "chat.writing", data: { chatId: "c1" } } as const;
+  expect(run(matched(), writing, writing).chat?.writing).toBe(2);
+  expect(run(matched(), writing, message(1, "hi")).chat?.writing).toBe(0);
+});

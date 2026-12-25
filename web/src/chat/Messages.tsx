@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Creature } from "../art/creatures";
+import type { Reaction } from "../play/reactions";
 import type { Chat, Line } from "../state/live";
 import ui from "../ui/ui.module.css";
 import styles from "./chat.module.css";
+import { Reacted, ReactMenu } from "./Reactions";
 
 const REASONS: Record<string, string> = {
   slow_down: "Not sent. You’re writing very fast.",
@@ -53,12 +55,17 @@ function Status({ line, last, onRetry }: { line: Line; last: boolean; onRetry: (
 export function Messages({
   chat: { partner, lines, gap },
   onRetry,
+  onReact,
   empty,
+  opener,
 }: {
   chat: Pick<Chat, "partner" | "lines" | "gap">;
   onRetry: (id: string) => void;
   /** Shown while there is nothing to read. */
   empty: string;
+  /** Something to do while there is nothing to read. */
+  opener?: ReactNode;
+  onReact?: ((id: string, reaction: Reaction | null) => void) | undefined;
 }) {
   const box = useRef<HTMLElement>(null);
   const [atEnd, setAtEnd] = useState(true);
@@ -97,6 +104,7 @@ export function Messages({
         <div className={styles.opening}>
           <Creature kind={partner.avatar} cutout />
           <p>{empty}</p>
+          {opener}
         </div>
       )}
       <ol>
@@ -106,9 +114,18 @@ export function Messages({
           return (
             <li key={line.id} className={line.mine ? styles.mine : styles.theirs} data-last={last}>
               <span className="visually-hidden">{line.mine ? "You" : partner.name}: </span>
-              <p className={styles.bubble} dir="auto">
-                {line.text}
-              </p>
+              <div className={styles.said}>
+                <p className={styles.bubble} dir="auto">
+                  {line.text}
+                </p>
+                {!line.mine && onReact && (
+                  <ReactMenu
+                    given={line.myReaction ?? null}
+                    onReact={(reaction) => onReact(line.id, reaction)}
+                  />
+                )}
+              </div>
+              <Reacted line={line} partner={partner.name} />
               <Status line={line} last={last} onRetry={() => onRetry(line.id)} />
             </li>
           );

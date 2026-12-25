@@ -1,4 +1,6 @@
 import { isMove, type Move } from "../play/moves";
+import type { Reaction } from "../play/reactions";
+import type { Table } from "../play/table";
 import type { Identity } from "./identity";
 
 /*
@@ -15,6 +17,8 @@ export type Line = {
   order?: number;
   status: "sending" | "sent" | "failed";
   reason?: string;
+  myReaction?: Reaction | null;
+  theirReaction?: Reaction | null;
 };
 
 /** The latest move someone's creature made. The count tells a repeat from the same one. */
@@ -32,6 +36,11 @@ export type Chat = {
   gap: boolean;
   myMove?: Acted;
   theirMove?: Acted;
+  table?: Table | null;
+  /** Rises with every sign that the other person is writing. Zero once they have written. */
+  writing: number;
+  /** Their latest reaction. The count tells a repeat from the same one. */
+  reacted?: { reaction: Reaction; count: number };
   /** True while the server repeats earlier messages, which should not be announced as new. */
   replaying: boolean;
   /** Set when over. Until this time a report can include what was said. */
@@ -77,8 +86,16 @@ export type ServerEvent =
         mine: boolean;
         text: string;
         at: string;
+        myReaction?: Reaction | null;
+        theirReaction?: Reaction | null;
       };
     }
+  | {
+      type: "chat.reaction";
+      data: { chatId: string; messageId: string; mine: boolean; reaction: Reaction | null };
+    }
+  | { type: "chat.writing"; data: { chatId: string } }
+  | { type: "chat.table"; data: { chatId: string; table: Table | null } }
   | {
       type: "chat.partner";
       data: { chatId: string; status: "connected" | "reconnecting"; deadline?: string };
@@ -105,6 +122,7 @@ export type LocalEvent =
   | { type: "local.idle" }
   | { type: "local.say"; id: string; text: string }
   | { type: "local.move"; move: Move }
+  | { type: "local.react"; id: string; reaction: Reaction | null }
   | { type: "local.retry"; id: string }
   | { type: "local.viewed"; connectionId: string };
 
@@ -119,6 +137,7 @@ function opened({ chatId, epoch, partner }: Matched): Chat {
     lastSeq: 0,
     era: 0,
     gap: false,
+    writing: 0,
     replaying: false,
   };
 }
@@ -132,11 +151,12 @@ function place(lines: Line[]): Line[] {
     .map(([line]) => line);
 }
 
-const changeLine = (chat: Chat, id: string, change: Partial<Line>): Chat => ({
+const changeLine = (chat: Chat, id: string, change: Partial<Line>, keepReason = false): Chat => ({
   ...chat,
   lines: place(
     chat.lines.map((line) => {
       if (line.id !== id) return line;
+      if (keepReason) return { ...line, ...change };
       const { reason: _, ...rest } = line;
       return { ...rest, ...change };
     }),
@@ -148,6 +168,8 @@ function close(chat: Chat, reportUntil: string): Chat {
     ...chat,
     ended: { reportUntil },
     partnerAway: undefined,
+    writing: 0,
+    table: null,
     lines: chat.lines.map((line) =>
       line.status === "sending" ? { ...line, status: "failed", reason: "chat_ended" } : line,
     ),
@@ -192,6 +214,12 @@ export function reduce(state: Live, event: ServerEvent | LocalEvent): Live {
     case "local.move":
       if (!state.chat || state.chat.ended) return state;
       return { ...state, chat: { ...state.chat, myMove: act(state.chat.myMove, event.move) } };
+    case "local.react":
+      if (!state.chat || state.chat.ended) return state;
+      return {
+        ...state,
+        chat: changeLine(state.chat, event.id, { myReaction: event.reaction }, true),
+      };
     case "local.say":
     case "local.retry":
       return state.chat && !state.chat.ended ? { ...state, chat: speak(state.chat, event) } : state;
@@ -199,6 +227,9 @@ export function reduce(state: Live, event: ServerEvent | LocalEvent): Live {
     case "chat.rejected":
     case "chat.message":
     case "chat.move":
+    case "chat.reaction":
+    case "chat.writing":
+    case "chat.table":
     case "chat.partner":
     case "chat.resumed":
     case "chat.ended":
@@ -261,20 +292,40 @@ function during(chat: Chat, event: Extract<ServerEvent, { data: { chatId: string
       });
     case "chat.message": {
       const { messageId, seq, mine, text, at } = event.data;
+      const { myReaction = null, theirReaction = null } = event.data;
       const lastSeq = Math.max(chat.lastSeq, seq);
       const known = chat.lines.some((line) => line.id === messageId);
-      const change = { status: "sent", order: chat.era * ERA + seq, at } as const;
+      const change = {
+        status: "sent",
+        order: chat.era * ERA + seq,
+        at,
+        myReaction,
+        theirReaction,
+      } as const;
+      const writing = mine ? chat.writing : 0;
       if (known) return { ...changeLine(chat, messageId, change), lastSeq };
       const line: Line = { id: messageId, mine, text, ...change };
-      return { ...chat, lines: place([...chat.lines, line]), lastSeq };
+      return { ...chat, lines: place([...chat.lines, line]), lastSeq, writing };
     }
     case "chat.move": {
       const { move } = event.data;
       return isMove(move) ? { ...chat, theirMove: act(chat.theirMove, move) } : chat;
     }
+    case "chat.reaction": {
+      const { messageId, mine, reaction } = event.data;
+      const change = mine ? { myReaction: reaction } : { theirReaction: reaction };
+      const next = changeLine(chat, messageId, change, true);
+      if (mine || !reaction || chat.replaying) return next;
+      return { ...next, reacted: { reaction, count: (chat.reacted?.count ?? 0) + 1 } };
+    }
+    case "chat.writing":
+      return { ...chat, writing: chat.writing + 1 };
+    case "chat.table":
+      return { ...chat, table: event.data.table };
     case "chat.partner":
       return {
         ...chat,
+        writing: 0,
         replaying: false,
         partnerAway: event.data.status === "reconnecting" ? event.data.deadline : undefined,
       };
