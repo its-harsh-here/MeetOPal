@@ -6,6 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { keepPlant } from "../play/grove";
+import { KEEP_FROM, stageOf, turnsIn } from "../play/growth";
 import { LiveClient } from "./LiveClient";
 import { useSession } from "./session";
 
@@ -36,6 +38,22 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       client.disconnect();
     };
   }, [status, client]);
+
+  useEffect(() => {
+    let before = client.snapshot().chat;
+    const stop = client.subscribe(() => {
+      const { chat } = client.snapshot();
+      const over = before && !before.ended && (chat?.id !== before.id || chat?.ended);
+      if (before && over) {
+        const stage = stageOf(turnsIn(before.lines));
+        if (stage >= KEEP_FROM) keepPlant(before.partner.avatar, stage);
+      }
+      before = chat;
+    });
+    return () => {
+      stop();
+    };
+  }, [client]);
 
   return <Context value={client}>{children}</Context>;
 }

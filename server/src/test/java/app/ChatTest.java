@@ -245,6 +245,25 @@ class ChatTest extends Scenario {
   }
 
   @Test
+  void movesAreShownLiveButNeverKeptOrRepeated() throws Exception {
+    var chat = match(a, b);
+    a.tab.send("chat.move", "{\"chatId\":\"%s\",\"move\":\"WAVE\"}".formatted(chat));
+    assertThat(b.tab.await("chat.move").path("move").asString()).isEqualTo("WAVE");
+    a.tab.send("chat.move", "{\"chatId\":\"%s\",\"move\":\"rude words\"}".formatted(chat));
+    assertThat(a.tab.await("error").path("code").asString()).isEqualTo("invalid_request");
+    c.tab.send("chat.move", "{\"chatId\":\"%s\",\"move\":\"WAVE\"}".formatted(chat));
+    assertThat(c.tab.await("error").path("code").asString()).isEqualTo("stale_chat");
+    for (int i = 0; i < 20; i++) {
+      a.tab.send("chat.move", "{\"chatId\":\"%s\",\"move\":\"BOOP\"}".formatted(chat));
+    }
+    a.tab.drain();
+    assertThat(b.tab.drainTypes()).as("the rest were dropped").hasSize(5);
+    b.connect();
+    b.tab.resume(chat, "", 0);
+    assertThat(b.tab.drainTypes()).doesNotContain("chat.move");
+  }
+
+  @Test
   void floodingIsRefusedAndRecovers() throws Exception {
     var chat = match(a, b);
     for (int i = 0; i < 8; i++) a.tab.say(chat, "fast");

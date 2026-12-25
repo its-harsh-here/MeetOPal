@@ -1,5 +1,6 @@
 package app.realtime;
 
+import app.chat.Move;
 import java.util.UUID;
 import tools.jackson.databind.JsonNode;
 
@@ -10,6 +11,8 @@ sealed interface ClientEvent {
   record Leave() implements ClientEvent {}
 
   record Send(UUID chatId, UUID clientMessageId, String text) implements ClientEvent {}
+
+  record Act(UUID chatId, Move move) implements ClientEvent {}
 
   record End(UUID chatId, boolean requeue) implements ClientEvent {}
 
@@ -25,6 +28,7 @@ sealed interface ClientEvent {
       case "queue.leave" -> new Leave();
       case "chat.send" ->
           new Send(id(data, "chatId"), id(data, "clientMessageId"), data.path("text").asString(""));
+      case "chat.move" -> new Act(id(data, "chatId"), Move.valueOf(data.path("move").asString("")));
       case "chat.end" -> new End(id(data, "chatId"), data.path("requeue").asBoolean(false));
       case "chat.resume" ->
           new Resume(

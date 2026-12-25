@@ -44,7 +44,7 @@ test("reporting blocks, ends the chat and keeps them apart", async ({ meet }) =>
   await dialog.getByRole("button", { name: "Report and block" }).click();
   await expect(dialog.getByRole("heading", { name: `You’ve blocked ${b.name}` })).toBeVisible();
   await expect(b.page.getByText("This chat has ended")).toBeVisible();
-  await dialog.getByRole("button", { name: "OK" }).click();
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
   for (const { page } of [a, b]) {
     await page.getByRole("button", { name: "Find someone new" }).click();
     await expect(page.getByRole("heading", { name: "Looking for someone…" })).toBeVisible();
@@ -150,8 +150,66 @@ test("the browser keeps only the session and the colour choice", async ({ meet }
     databases: (await indexedDB.databases()).length,
     caches: (await caches.keys()).length,
   }));
-  expect(kept).toEqual({ local: { theme: "dark" }, session: {}, databases: 0, caches: 0 });
+  // The waiting game may have saved a best score; nothing else may be there.
+  const { grove, ...local } = kept.local;
+  expect({ ...kept, local }).toEqual({
+    local: { theme: "dark" },
+    session: {},
+    databases: 0,
+    caches: 0,
+  });
+  expect(Object.keys(JSON.parse(grove ?? "{}")).every((k) => /^(met|plants|best)$/.test(k))).toBe(
+    true,
+  );
+  expect(grove ?? "").not.toMatch(/MARKER|[A-Z][a-z]+ [A-Z]/);
   const cookies = await a.context.cookies();
   expect(cookies.map((c) => [c.name, c.httpOnly, c.sameSite])).toEqual([["sid", true, "Lax"]]);
   expect(violations, "nothing was refused by the content policy").toEqual([]);
+});
+
+test("moves show on both screens and the plant grows by taking turns", async ({ meet }) => {
+  const [a, b] = await meet();
+  const stage = b.page.getByRole("region", { name: "The two of you" });
+  await a.page.getByRole("button", { name: "Make a move" }).click();
+  await a.page.getByRole("button", { name: "Wave" }).click();
+  await expect(stage.getByText("waves", { exact: true })).toBeVisible();
+  await expect(stage.getByText("waves", { exact: true }), "the bubble goes away").toBeHidden();
+  await a.page.keyboard.press("Escape");
+  await expect(a.page.getByRole("button", { name: "Wave" })).toBeHidden();
+  await b.page.getByRole("button", { name: `Boop ${a.name}` }).click();
+  await expect(a.page.getByText("boops you", { exact: true })).toBeVisible();
+
+  for (let turn = 1; turn <= 7; turn++) {
+    await say(turn % 2 ? a : b, `turn ${turn}`);
+    await expect(lines(a)).toHaveCount(turn);
+    await expect(lines(b)).toHaveCount(turn);
+  }
+  await expect(stage.getByText("Your plant has grown into a leafy stem.")).toBeAttached();
+  await a.page.getByRole("button", { name: "End chat" }).click();
+  await expect(b.page.getByText("You grew a leafy stem together.")).toBeVisible();
+  await b.page.getByRole("button", { name: "Go home" }).click();
+  const grove = b.page.getByRole("region", { name: "Your grove" });
+  await expect(grove).toContainText("One plant grown, and 1 of 12 creatures met.");
+  await b.page.reload();
+  await grove.getByRole("button", { name: "Clear your grove" }).click();
+  await expect(grove).toBeHidden();
+});
+
+test("fireflies can be caught with the keyboard while waiting, and matching ends the game", async ({
+  arrive,
+}) => {
+  const a = await arrive();
+  await expect(a.page.getByText("Catch fireflies while you wait.")).toBeVisible();
+  // Sweep the ground until something is caught.
+  await expect(async () => {
+    for (const key of ["ArrowRight", "ArrowLeft"]) {
+      await a.page.keyboard.down(key);
+      await a.page.waitForTimeout(1000);
+      await a.page.keyboard.up(key);
+    }
+    expect(Number(await a.page.locator("main strong").innerText())).toBeGreaterThan(0);
+  }).toPass({ timeout: 25_000 });
+  const b = await arrive();
+  await expect(a.page.getByRole("heading", { name: b.name })).toBeVisible();
+  await expect(a.page.locator("canvas")).toHaveCount(0);
 });

@@ -161,6 +161,15 @@ avoid blindly installing untrusted scripts. - Report what was installed,
 what could not be installed and why. - Use the skills to improve
 execution, not to override this approved design direction.
 
+## 9a. Owner amendment, 2026-12-25: more play
+
+The product owner asked for an interface that is "as interactive and
+gamified as possible". This loosens the restraint in sections 7 and 8:
+the waiting screen may be a small game, and the chat may carry a playful
+stage above the messages. Everything else stands, including the palette,
+the Jungle Grove direction, reduced motion and accessibility. Details
+and limits are decision O10 in `ARCHITECTURE.md`.
+
 ## 10. Non-negotiables
 
 -   Do not alter the locked core colours.

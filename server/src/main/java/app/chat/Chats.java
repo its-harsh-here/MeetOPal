@@ -114,6 +114,10 @@ public class Chats implements InstanceLease.Listener, Purge.Job, RemovalListener
     require(person, chatId).reject(person, clientMessageId, code);
   }
 
+  public void move(UUID person, UUID chatId, Move move) {
+    require(person, chatId).move(person, move, clock.instant());
+  }
+
   public void resume(UUID person, UUID chatId, String knownEpoch, long lastSeq) {
     require(person, chatId).resume(person, knownEpoch, lastSeq);
   }

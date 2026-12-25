@@ -1,3 +1,4 @@
+import { isMove, type Move } from "../play/moves";
 import type { Identity } from "./identity";
 
 /*
@@ -16,6 +17,9 @@ export type Line = {
   reason?: string;
 };
 
+/** The latest move someone's creature made. The count tells a repeat from the same one. */
+export type Acted = { move: Move; count: number };
+
 export type Chat = {
   id: string;
   epoch: string;
@@ -26,6 +30,8 @@ export type Chat = {
   era: number;
   partnerAway?: string | undefined;
   gap: boolean;
+  myMove?: Acted;
+  theirMove?: Acted;
   /** True while the server repeats earlier messages, which should not be announced as new. */
   replaying: boolean;
   /** Set when over. Until this time a report can include what was said. */
@@ -78,6 +84,7 @@ export type ServerEvent =
       data: { chatId: string; status: "connected" | "reconnecting"; deadline?: string };
     }
   | { type: "chat.resumed"; data: { chatId: string; epoch: string; gap: boolean } }
+  | { type: "chat.move"; data: { chatId: string; move: string } }
   | { type: "chat.ended"; data: { chatId: string; reportUntil: string } }
   | { type: "home.changed"; data: object }
   | { type: "error"; data: { code: string } }
@@ -97,6 +104,7 @@ export type LocalEvent =
   | { type: "local.joining" }
   | { type: "local.idle" }
   | { type: "local.say"; id: string; text: string }
+  | { type: "local.move"; move: Move }
   | { type: "local.retry"; id: string }
   | { type: "local.viewed"; connectionId: string };
 
@@ -181,12 +189,16 @@ export function reduce(state: Live, event: ServerEvent | LocalEvent): Live {
       return { ...state, unread: state.unread.filter((id) => id !== event.connectionId) };
     case "error":
       return { ...state, problem: event.data.code };
+    case "local.move":
+      if (!state.chat || state.chat.ended) return state;
+      return { ...state, chat: { ...state.chat, myMove: act(state.chat.myMove, event.move) } };
     case "local.say":
     case "local.retry":
       return state.chat && !state.chat.ended ? { ...state, chat: speak(state.chat, event) } : state;
     case "chat.accepted":
     case "chat.rejected":
     case "chat.message":
+    case "chat.move":
     case "chat.partner":
     case "chat.resumed":
     case "chat.ended":
@@ -219,6 +231,11 @@ function ready(state: Live, data: (ServerEvent & { type: "session.ready" })["dat
   return state;
 }
 
+const act = (last: Acted | undefined, move: Move): Acted => ({
+  move,
+  count: (last?.count ?? 0) + 1,
+});
+
 function speak(chat: Chat, event: LocalEvent & { id: string }): Chat {
   if (event.type === "local.say") {
     const line: Line = { id: event.id, mine: true, text: event.text, status: "sending" };
@@ -250,6 +267,10 @@ function during(chat: Chat, event: Extract<ServerEvent, { data: { chatId: string
       if (known) return { ...changeLine(chat, messageId, change), lastSeq };
       const line: Line = { id: messageId, mine, text, ...change };
       return { ...chat, lines: place([...chat.lines, line]), lastSeq };
+    }
+    case "chat.move": {
+      const { move } = event.data;
+      return isMove(move) ? { ...chat, theirMove: act(chat.theirMove, move) } : chat;
     }
     case "chat.partner":
       return {

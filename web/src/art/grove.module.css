@@ -56,14 +56,58 @@
 }
 
 .eyes {
-  right: 25.5%;
-  bottom: 62%;
+  position: absolute;
+  right: var(--right);
+  bottom: var(--bottom);
   width: clamp(76px, 9vw, 132px);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.eyes > svg {
+  position: static;
+  display: block;
+  width: 100%;
+  transition: transform 200ms var(--ease-out);
   animation: blink 6.5s infinite;
 }
 
-.plants .eyes {
+.plants .eyes > svg {
   transform-origin: 50% 50%;
+}
+
+.eyes[data-hiding="true"] > svg {
+  transform: scaleY(0.05);
+  animation: none;
+}
+
+.visitor {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  width: 150%;
+  transform: translateX(-50%);
+  animation: come-out 520ms var(--ease-spring);
+}
+
+.visitor svg {
+  position: static;
+  display: block;
+  width: 100%;
+}
+
+.visitor span {
+  display: block;
+  font: 700 1.25rem / 1.2 var(--font-display);
+  text-align: center;
+  white-space: nowrap;
+}
+
+@keyframes come-out {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(30%) scale(0.85);
+  }
 }
 
 @keyframes blink {
@@ -84,6 +128,11 @@
 .edge {
   position: relative;
   margin-top: auto;
+  pointer-events: none;
+}
+
+.edge button {
+  pointer-events: auto;
 }
 
 .torn {
@@ -111,13 +160,13 @@
     height: 36%;
   }
   .eyes {
-    right: 23%;
-    bottom: 25%;
+    right: var(--small-right);
+    bottom: var(--small-bottom);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eyes {
+  .eyes > svg {
     animation: none;
   }
 }

@@ -76,13 +76,15 @@ export function EyesInTheDark({ className }: { className?: string | undefined })
       <g fill="var(--bone)">
         <path d="M8 31c2-14 12-24 24-23s21 11 20 24-11 21-23 20S6 43 8 31zM68 32c1-14 11-24 23-23s21 12 20 24-12 21-23 20-21-9-20-21z" />
       </g>
-      <g fill="var(--ink)">
-        <ellipse cx="23" cy="38" rx="11" ry="12.5" />
-        <ellipse cx="82" cy="39" rx="11" ry="12.5" />
-      </g>
-      <g fill="var(--bone)">
-        <circle cx="27" cy="32" r="3.4" />
-        <circle cx="86" cy="33" r="3.4" />
+      <g data-pupils>
+        <g fill="var(--ink)">
+          <ellipse cx="23" cy="38" rx="11" ry="12.5" />
+          <ellipse cx="82" cy="39" rx="11" ry="12.5" />
+        </g>
+        <g fill="var(--bone)">
+          <circle cx="27" cy="32" r="3.4" />
+          <circle cx="86" cy="33" r="3.4" />
+        </g>
       </g>
     </svg>
   );

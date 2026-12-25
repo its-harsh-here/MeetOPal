@@ -1,0 +1,383 @@
+.grown,
+.hidden {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 520ms var(--ease-spring);
+}
+
+.hidden {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* A creature that answers when poked */
+
+.lively {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lively > svg:first-child {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 92%;
+}
+
+.bit {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: 14%;
+  pointer-events: none;
+}
+
+.arriving > svg:first-child {
+  animation: hop-in 460ms var(--ease-spring);
+}
+
+@keyframes hop-in {
+  from {
+    opacity: 0;
+    transform: translateY(24%) scale(0.86, 0.9);
+  }
+}
+
+/* The waiting game */
+
+.game {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.game canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.player {
+  position: absolute;
+  bottom: clamp(14px, 2.6vw, 32px);
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.player svg {
+  display: block;
+  width: 100%;
+}
+
+.score {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.score strong {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+/* The match */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.curtain div {
+  position: absolute;
+  top: -5%;
+  width: 58%;
+  height: 110%;
+  background: var(--forest);
+  animation: 760ms var(--ease-in-out) 120ms both;
+}
+
+.curtain div:first-child {
+  left: -3%;
+  border-radius: 0 38% 44% 0 / 0 30% 34% 0;
+  animation-name: part-left;
+}
+
+.curtain div:last-child {
+  right: -3%;
+  border-radius: 42% 0 0 36% / 34% 0 0 28%;
+  animation-name: part-right;
+}
+
+@keyframes part-left {
+  to {
+    transform: translateX(-104%) rotate(-7deg);
+  }
+}
+
+@keyframes part-right {
+  to {
+    transform: translateX(104%) rotate(7deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none;
+  }
+}
+
+/* The little stage above a conversation */
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(1rem, 7vw, 5rem);
+  height: 104px;
+  border-bottom: 3px solid var(--edge);
+  background: var(--shade);
+  --leaf-line: var(--ink);
+}
+
+:root[data-theme="dark"] .stage {
+  --leaf-line: var(--sage);
+}
+
+.actor {
+  position: relative;
+  width: 84px;
+  margin-bottom: -7px;
+}
+
+.actor.left svg {
+  transform: scaleX(-1);
+}
+
+.stage .plant {
+  width: 74px;
+  margin-bottom: -5px;
+}
+
+.says {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  padding: 0.05rem 0.6rem 0.15rem;
+  border-radius: 14px 11px 15px 10px;
+  background: var(--forest);
+  color: var(--bone);
+  font: 700 0.9rem / 1.35 var(--font-display);
+  white-space: nowrap;
+  animation: say 1700ms var(--ease-out) both;
+}
+
+/* Towards each other, so that a phone's edge never cuts them off. */
+.left .says {
+  left: 72%;
+}
+
+.right .says {
+  right: 72%;
+}
+
+@keyframes say {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.move {
+  transform-origin: 50% 94%;
+}
+
+.WAVE {
+  animation: wave 900ms var(--ease-in-out);
+}
+.LAUGH {
+  animation: laugh 800ms linear;
+}
+.DANCE {
+  animation: dance 1400ms var(--ease-in-out);
+}
+.JUMP {
+  animation: jump 700ms var(--ease-out);
+}
+.SPIN {
+  animation: spin 800ms var(--ease-in-out);
+}
+.BOOP {
+  animation: boop 420ms var(--ease-spring);
+}
+
+@keyframes wave {
+  25%,
+  75% {
+    transform: rotate(-13deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes laugh {
+  15%,
+  45%,
+  75% {
+    transform: translateY(-7%) scale(1.03, 0.97);
+  }
+  30%,
+  60%,
+  90% {
+    transform: translateY(0) scale(0.97, 1.03);
+  }
+}
+
+@keyframes dance {
+  20% {
+    transform: translateX(-16%) rotate(-9deg);
+  }
+  40% {
+    transform: translateX(16%) rotate(9deg);
+  }
+  60% {
+    transform: translateX(-16%) rotate(-9deg);
+  }
+  80% {
+    transform: translateX(10%) rotate(6deg);
+  }
+}
+
+@keyframes jump {
+  18% {
+    transform: scale(1.1, 0.84);
+  }
+  50% {
+    transform: translateY(-38%) scale(0.95, 1.06);
+  }
+  84% {
+    transform: scale(1.08, 0.9);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes boop {
+  40% {
+    transform: scale(1.16, 0.8);
+  }
+}
+
+.moves {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  bottom: calc(100% + 0.6rem);
+  left: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  width: 17rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.7rem;
+  border-radius: 24px 19px 26px 18px / 20px 26px 19px 24px;
+  background: var(--page);
+  box-shadow: 0 0 0 2.5px var(--edge);
+  transform-origin: 12% 100%;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 180ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.menu button {
+  padding: 0.55rem 0.3rem;
+  border: 0;
+  border-radius: 15px 12px 16px 13px;
+  background: var(--shade);
+  font: 700 1rem / 1.2 var(--font-display);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu button:hover {
+    background: var(--mine);
+    color: var(--mine-text);
+  }
+}
+
+/* With a keyboard open there is only room to talk. */
+@media (max-height: 520px) {
+  .stage {
+    display: none;
+  }
+}
+
+/* What you have collected */
+
+.guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.4rem;
+  max-width: 46rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unknown svg * {
+  fill: var(--shade);
+  stroke: var(--shade);
+}
+
+.garden {
+  position: absolute;
+  right: 0;
+  bottom: clamp(8px, 1.6vw, 20px);
+  /* Beside the words on the landing page, never behind them. */
+  left: 42%;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: flex-end;
+  padding: 0 2%;
+  pointer-events: none;
+  --leaf-line: var(--sage);
+}
+
+.garden svg {
+  flex: 0 1 88px;
+  min-width: 0;
+}

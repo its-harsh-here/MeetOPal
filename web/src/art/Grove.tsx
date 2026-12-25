@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { Stranger } from "../play/Stranger";
 import styles from "./grove.module.css";
-import { Blades, BroadLeaf, EyesInTheDark, Frond } from "./leaves";
+import { Blades, BroadLeaf, Frond } from "./leaves";
 
 /** The dark undergrowth. The eyes stand for the stranger; `quiet` hides them. */
 export function Grove({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
@@ -10,8 +11,8 @@ export function Grove({ children, quiet = false }: { children: ReactNode; quiet?
         <BroadLeaf className={styles.back} />
         <BroadLeaf className={styles.side} />
         <Frond className={styles.frond} />
-        {!quiet && <EyesInTheDark className={styles.eyes} />}
         <Blades className={styles.blades} />
+        {!quiet && <Stranger />}
       </div>
       {children}
     </div>

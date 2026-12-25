@@ -121,6 +121,10 @@ class SocketHandler extends TextWebSocketHandler {
           chats.reject(me, chatId, messageId, "slow_down");
         }
       }
+      case ClientEvent.Act(var chatId, var move) -> {
+        // Too many moves are dropped quietly: there is nothing to fix or to send again.
+        if (limits.allow(Action.CHAT_MOVE, me)) chats.move(me, chatId, move);
+      }
       case ClientEvent.End(var chatId, var requeue) -> {
         chats.end(me, chatId, EndReason.LEFT);
         if (requeue) join(socket);

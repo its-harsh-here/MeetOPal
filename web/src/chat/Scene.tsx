@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Creature } from "../art/creatures";
 import { Grove, PaperEdge } from "../art/Grove";
+import { LivelyCreature } from "../play/LivelyCreature";
 import { useSession } from "../state/session";
 import styles from "./chat.module.css";
 
@@ -8,16 +8,20 @@ import styles from "./chat.module.css";
 export function Scene({
   title,
   quiet = false,
+  game,
   children,
 }: {
   title: string;
   quiet?: boolean;
+  /** Replaces the creature at the edge of the page with one the person can steer. */
+  game?: ReactNode;
   children: ReactNode;
 }) {
   const { identity } = useSession();
   return (
     <div className={styles.scene}>
       <Grove quiet={quiet}>
+        {game}
         <main className={styles.words}>
           <div role="status">
             <h1>{title}</h1>
@@ -25,7 +29,9 @@ export function Scene({
           {children}
         </main>
         <PaperEdge>
-          <Creature kind={identity.avatar} cutout className={styles.me} />
+          {!game && (
+            <LivelyCreature kind={identity.avatar} name={identity.name} className={styles.me} />
+          )}
         </PaperEdge>
       </Grove>
       <div className={styles.ground} />

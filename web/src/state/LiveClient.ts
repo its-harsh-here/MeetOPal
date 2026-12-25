@@ -1,3 +1,4 @@
+import type { Move } from "../play/moves";
 import {
   type ConnectionMessage,
   INITIAL,
@@ -105,6 +106,14 @@ export class LiveClient {
     const id = crypto.randomUUID();
     this.#apply({ type: "local.say", id, text });
     this.#deliver(id);
+  };
+
+  /** Shown here at once. If it is lost on the way, nothing is repeated: the moment has passed. */
+  move = (move: Move) => {
+    const chat = this.#state.chat;
+    if (!chat || chat.ended) return;
+    this.#apply({ type: "local.move", move });
+    this.#send("chat.move", { chatId: chat.id, move });
   };
 
   retry = (id: string) => {
